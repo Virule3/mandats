@@ -24,6 +24,7 @@ header.band{padding-bottom:22px}
 .brand svg{width:28px;height:28px}
 h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:0 0 8px;font-weight:800;text-wrap:balance}
 .sub{color:#c9d8ec;margin:0;max-width:62ch}
+.depwrap{margin-top:16px;max-width:360px}.depwrap label{color:#c9d8ec}.depwrap select{background:#fff;color:#14213d;border:0;font-weight:700}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px;margin-top:22px}
 .kpi{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 16px}
 .kpi b{display:block;font-size:clamp(24px,3.5vw,32px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -99,6 +100,7 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="9" width="12" height="19" rx="2" fill="#fff" opacity=".9"/><rect x="15" y="4" width="12" height="24" rx="2" fill="#2f80ed"/><g fill="#12355b"><rect x="8" y="13" width="3" height="3"/><rect x="8" y="19" width="3" height="3"/><rect x="18" y="8" width="3" height="3"/><rect x="18" y="14" width="3" height="3"/><rect x="18" y="20" width="3" height="3"/><rect x="22" y="8" width="3" height="3"/><rect x="22" y="14" width="3" height="3"/><rect x="22" y="20" width="3" height="3"/></g></svg>Mandats à reprendre<button class="profil" type="button" id="profil">Changer de profil</button></div>
 <h1 id="h1">Les copropriétés qui changent bientôt de syndic</h1>
 <p class="sub" id="sub">Mandats arrivant à échéance, copros sans syndic et syndics en place, d'après le Registre national des copropriétés.</p>
+<div class="depwrap" id="depwrap"><label for="depsel">Département</label><select id="depsel"><option value="75">75 · Paris</option></select></div>
 <div class="kpis"><div class="kpi"><b id="k1">…</b><span id="kl1">mandats finissant sous 6 mois</span></div><div class="kpi"><b id="k2">…</b><span id="kl2">mandats déjà expirés</span></div><div class="kpi"><b id="k3">…</b><span id="kl3">copros sans syndic déclaré</span></div><div class="kpi"><b id="k4">…</b><span id="kl4">syndics référencés</span></div></div>
 </header></div>
 <div class="band" style="padding-bottom:0"><nav role="tablist">
@@ -110,7 +112,7 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 <main class="band" style="padding-top:0">
 <section id="v-imm">
 <div class="filters">
-<div><label for="q">Ville, code postal ou adresse</label><input id="q" placeholder="ex. 75017 ou Paris 11"></div>
+<div><label for="q">Ville, code postal ou adresse</label><input id="q" placeholder="ex. code postal, ville ou rue"></div>
 <div><label for="win">Fin de mandat</label><select id="win"><option value="0">Déjà expiré</option><option value="90">Dans les 3 mois</option><option value="180" selected>Dans les 6 mois</option><option value="365">Dans les 12 mois</option><option value="9999">Toutes</option></select></div>
 <div><label for="minlots">Lots minimum</label><input id="minlots" type="number" min="0" inputmode="numeric" placeholder="0"></div>
 <div><label for="st">Situation</label><select id="st"><option value="all">Toutes</option><option value="en">Mandat en cours</option><option value="sans">Sans syndic déclaré</option></select></div>
@@ -124,7 +126,7 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 </div>
 </section>
 <section id="v-syn" hidden>
-<div class="filters"><div><label for="qa">Où est votre immeuble ?</label><input id="qa" placeholder="ex. 11 ou 75011" inputmode="numeric"></div>
+<div class="filters"><div><label for="qa">Où est votre immeuble ?</label><input id="qa" placeholder="Code postal ou ville"></div>
 <div><label for="qs">Nom du syndic</label><input id="qs" placeholder="ex. Cabinet"></div>
 <div><label for="sz">Taille du syndic</label><select id="sz"><option value="0">Toutes</option><option value="1">Petit (moins de 50 copros)</option><option value="2">Moyen (50 à 300)</option><option value="3">Grand (plus de 300)</option></select></div>
 <label class="syncheck"><input type="checkbox" id="pro" checked> Professionnels uniquement</label></div>
@@ -133,11 +135,11 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 <section id="v-suivi" hidden><p class="count" id="c-suivi"></p><div id="l-suivi"></div></section>
 <section id="v-imp" hidden>
 <div class="panel">
-<p style="margin-top:0"><b>Les données de Paris sont déjà intégrées.</b> Pour un autre département, télécharge le fichier CSV du RNIC sur data.gouv.fr (« Registre national d'immatriculation des copropriétés »), puis choisis-le ici. Le fichier reste sur ton appareil, rien n'est envoyé.</p>
+<p style="margin-top:0"><b>Toute la France est déjà intégrée</b> (choisis le département en haut). Pour tester un autre fichier, télécharge le fichier CSV du RNIC sur data.gouv.fr (« Registre national d'immatriculation des copropriétés »), puis choisis-le ici. Le fichier reste sur ton appareil, rien n'est envoyé.</p>
 <div class="filters"><div><label for="dep">Garder le département</label><input id="dep" value="75" inputmode="numeric"></div>
 <div><label for="file">Fichier CSV</label><input id="file" type="file" accept=".csv,text/csv"></div></div>
 <div class="prog"><i id="bar"></i></div><p id="imp-msg" class="meta"></p><pre id="imp-map" hidden></pre>
-<button class="btn" id="reset" type="button">Revenir aux données de Paris</button>
+<button class="btn" id="reset" type="button">Revenir aux données du registre</button>
 </div>
 </section>
 <p class="note" id="src"></p>
@@ -169,9 +171,19 @@ function demo(){
 }
 let data=demo(),isDemo=true,maj='';
 const ST=['Mandat en cours','Pas de mandat en cours','Mandat expiré, pas de successeur','Mandat expiré, successeur déclaré'];
-async function loadReal(){try{const res=await fetch('paris.json');if(!res.ok)return;const j=await res.json();
-  data=j.copros.map(r=>{const s=j.syndics[r[7]]||[];return{id:r[0],nom:r[1],adr:r[2],cp:r[3],ville:r[4],end:r[5]?new Date(r[5]+'T00:00'):null,lots:r[6],syn:s[0]||'',siret:s[1]||'',type:s[2]||'',st:r[8],lat:r[9],lon:r[10]}});
-  isDemo=false;maj=j.maj;renderAll()}catch(e){}}
+let depNom='Paris',curDep=store.get('dep','75'),depsList=null;
+function toData(j){return j.copros.map(r=>{const s=j.syndics[r[7]]||[];return{id:r[0],nom:r[1],adr:r[2],cp:r[3],ville:r[4],end:r[5]?new Date(r[5]+'T00:00'):null,lots:r[6],syn:s[0]||'',siret:s[1]||'',type:s[2]||'',st:r[8],lat:r[9],lon:r[10]}})}
+async function loadReal(dep){
+  $('#src').textContent='Chargement des données…';
+  try{
+    if(!depsList){const ri=await fetch('data/index.json');if(ri.ok){depsList=(await ri.json()).deps;
+      $('#depsel').innerHTML=depsList.map(([c,n,k])=>`<option value="${esc(c)}">${esc(c)} · ${esc(n)} (${k.toLocaleString('fr-FR')})</option>`).join('')}}
+    if(depsList){dep=dep||curDep;if(!depsList.some(d=>d[0]===dep))dep='75';
+      const res=await fetch('data/'+encodeURIComponent(dep)+'.json');if(!res.ok)throw new Error('HTTP '+res.status);const j=await res.json();
+      data=toData(j);curDep=dep;depNom=j.nom;maj=j.maj;$('#depsel').value=dep;store.set('dep',dep)}
+    else{const res=await fetch('paris.json');if(!res.ok)return;const j=await res.json();data=toData(j);maj=j.maj;depNom='Paris';$('#depwrap').hidden=true}
+    isDemo=false;renderAll();fitMap();
+  }catch(e){$('#src').textContent='Impossible de charger les données ('+e.message+'). Recharge la page.'}}
 let follow=new Set(store.get('suivi',[]));
 
 const daysTo=d=>d?Math.round((d-today)/DAY):null;
@@ -201,6 +213,9 @@ function initMap(){if(map||!window.L)return;
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
   cluster=L.markerClusterGroup({chunkedLoading:true,showCoverageOnHover:false,maxClusterRadius:50});map.addLayer(cluster);
   map.on('moveend',()=>{if($('#zone').checked)renderList()})}
+function fitMap(){if(!map)return;const pts=data.filter(c=>c.lat!=null&&Math.abs(c.lat)<=90).map(c=>[c.lat,c.lon]);if(!pts.length)return;
+  const la=pts.map(p=>p[0]).sort((x,y)=>x-y),lo=pts.map(p=>p[1]).sort((x,y)=>x-y),q=a=>[a[Math.floor(a.length*.02)],a[Math.floor(a.length*.98)]];
+  const [a1,a2]=q(la),[o1,o2]=q(lo);map.invalidateSize();map.fitBounds([[a1,o1],[a2,o2]],{padding:[20,20]})}
 function renderMap(){if(!map)return;cluster.clearLayers();markers.clear();const ms=[];
   for(const c of cur){if(c.lat==null)continue;const m=L.marker([c.lat,c.lon],{icon:L.divIcon({className:'',html:`<div class="pin ${urg(c)}"></div>`,iconSize:[16,16]})});
     m.bindPopup(()=>popup(c));m.on('click',()=>{const el=document.getElementById('r-'+c.id);if(el){document.querySelectorAll('.row.hl').forEach(x=>x.classList.remove('hl'));el.classList.add('hl');el.scrollIntoView({block:'nearest',behavior:'smooth'})}});
@@ -212,24 +227,28 @@ function renderList(){let l=cur;if($('#zone').checked&&map){const b=map.getBound
 function renderImm(){cur=filtered();renderList();renderMap()}
 function syndics(){
   const m=new Map();
-  for(const c of data){if(!c.syn)continue;const k=c.syn;const o=m.get(k)||{nom:k,siret:c.siret,type:c.type,n:0,lots:0,cps:new Map(),fin:0};
-    o.n++;o.lots+=+c.lots||0;o.cps.set(c.cp,(o.cps.get(c.cp)||0)+1);const d=daysTo(c.end);if(d!==null&&d>=0&&d<=180)o.fin++;m.set(k,o)}
+  for(const c of data){if(!c.syn)continue;const k=c.syn;const o=m.get(k)||{nom:k,siret:c.siret,type:c.type,n:0,lots:0,lieux:new Map(),fin:0};
+    o.n++;o.lots+=+c.lots||0;o.lieux.set(c.ville,(o.lieux.get(c.ville)||0)+1);const d=daysTo(c.end);if(d!==null&&d>=0&&d<=180)o.fin++;m.set(k,o)}
   return [...m.values()].sort((a,b)=>b.n-a.n);
 }
-const arr=cp=>{const n=+String(cp).slice(-2);return String(cp).startsWith('750')&&n>=1&&n<=20?'Paris '+n+(n==1?'er':'e'):cp};
-function area(){const v=$('#qa').value.replace(/\D/g,'');if(!v)return '';if(v.length<=2)return '750'+v.padStart(2,'0');return v.length===5?v:''}
+const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[-']/g,' ');
+function areaTest(){const raw=$('#qa').value.trim();if(!raw)return null;const dg=raw.replace(/\D/g,'');
+  if(/^\d{5}$/.test(raw))return c=>c.cp===raw;
+  if(curDep==='75'&&dg&&dg.length<=2&&/^\d+$/.test(raw)){const cp='750'+dg.padStart(2,'0');return c=>c.cp===cp}
+  const t=nrm(raw);return c=>nrm(c.ville).includes(t)||c.cp.startsWith(raw)}
 function renderSyn(){
-  const q=$('#qs').value.trim().toLowerCase(),a=area(),sz=+$('#sz').value,pro=$('#pro').checked;
-  let l=syndics().map(o=>({...o,local:a?(o.cps.get(a)||0):0})).filter(o=>(!q||o.nom.toLowerCase().includes(q))&&(!a||o.local>0)&&(!pro||o.type==='professionnel'||!o.type)
+  const q=$('#qs').value.trim().toLowerCase(),at=areaTest(),sz=+$('#sz').value,pro=$('#pro').checked;
+  const loc=new Map();if(at)for(const c of data)if(c.syn&&at(c))loc.set(c.syn,(loc.get(c.syn)||0)+1);
+  let l=syndics().map(o=>({...o,local:loc.get(o.nom)||0})).filter(o=>(!q||o.nom.toLowerCase().includes(q))&&(!at||o.local>0)&&(!pro||o.type==='professionnel'||!o.type)
     &&(!sz||(sz===1?o.n<50:sz===2?o.n>=50&&o.n<=300:o.n>300)));
-  if(a)l.sort((x,y)=>y.local-x.local);
-  $('#c-syn').innerHTML=`<span>${l.length}</span> syndic${l.length>1?'s':''}${a?' actif'+(l.length>1?'s':'')+' à '+esc(arr(a)):''}`;
-  $('#l-syn').innerHTML=l.slice(0,300).map(o=>{const top=[...o.cps.entries()].sort((x,y)=>y[1]-x[1]).slice(0,4).map(([cp])=>arr(cp));
-  return `<article class="row"><div class="days">${a?o.local:o.n}<small>${a?'copros dans ce secteur':'copropriétés'}</small></div>
+  if(at)l.sort((x,y)=>y.local-x.local);
+  $('#c-syn').innerHTML=`<span>${l.length}</span> syndic${l.length>1?'s':''}${at?' actif'+(l.length>1?'s':'')+' dans ce secteur':''}`;
+  $('#l-syn').innerHTML=l.slice(0,300).map(o=>{const top=[...o.lieux.entries()].sort((x,y)=>y[1]-x[1]).slice(0,4).map(([v])=>v);
+  return `<article class="row"><div class="days">${at?o.local:o.n}<small>${at?'copros dans ce secteur':'copropriétés'}</small></div>
   <div><div class="name">${esc(o.nom)}</div><div class="meta">${o.type?esc(o.type)+' · ':''}SIRET ${esc(o.siret||'non renseigné')}</div>
-  <span class="tag">${o.n.toLocaleString('fr-FR')} copros au total</span><span class="tag">${o.lots.toLocaleString('fr-FR')} lots gérés</span>
+  <span class="tag">${o.n.toLocaleString('fr-FR')} copros dans le département</span><span class="tag">${o.lots.toLocaleString('fr-FR')} lots gérés</span>
   <div class="meta" style="margin-top:6px">Surtout présent : ${esc(top.join(', '))}</div></div>
-  <div class="acts"><a class="btn red" href="${esc(gmaps(o.nom,'Paris'))}" target="_blank" rel="noopener">Voir les avis Google</a></div></article>`}).join('')||'<p class="empty">Aucun syndic trouvé. Vérifie l\'arrondissement ou retire un filtre.</p>';
+  <div class="acts"><a class="btn red" href="${esc(gmaps(o.nom,top[0]||depNom))}" target="_blank" rel="noopener">Voir les avis Google</a></div></article>`}).join('')||'<p class="empty">Aucun syndic trouvé dans ce secteur. Vérifie le code postal, la ville ou le département.</p>';
 }
 function renderSuivi(){
   const l=data.filter(c=>follow.has(c.id)).sort((a,b)=>(a.end||0)-(b.end||0));
@@ -238,7 +257,7 @@ function renderSuivi(){
 }
 let role='';
 const TXT={syndic:{h1:'Les copropriétés qui changent bientôt de syndic',sub:"Mandats arrivant à échéance, copros sans syndic et syndics en place, d'après le Registre national des copropriétés.",k:['mandats finissant sous 6 mois','mandats déjà expirés','copros sans syndic déclaré','syndics référencés']},
- copro:{h1:'Trouvez le bon syndic pour votre immeuble',sub:"Les syndics réellement actifs dans votre quartier, la taille de leur portefeuille et leurs avis Google.",k:['syndics professionnels','copropriétés à Paris','copros sans syndic déclaré','copros par syndic en moyenne']}};
+ copro:{h1:'Trouvez le bon syndic pour votre immeuble',sub:"Les syndics réellement actifs dans votre quartier, la taille de leur portefeuille et leurs avis Google.",k:['syndics professionnels','copropriétés dans le département','copros sans syndic déclaré','copros par syndic en moyenne']}};
 function kpis(){const f=n=>Math.round(n).toLocaleString('fr-FR'),t=TXT[role||'syndic'];
   $('#h1').textContent=t.h1;$('#sub').textContent=t.sub;t.k.forEach((s,i)=>$('#kl'+(i+1)).textContent=s);
   let a=0,b=0,c=0;for(const x of data){const d=daysTo(x.end);if(d!==null){if(d<0)b++;else if(d<=180)a++}if(x.st===1||x.st===2)c++}
@@ -247,14 +266,15 @@ function kpis(){const f=n=>Math.round(n).toLocaleString('fr-FR'),t=TXT[role||'sy
   else{$('#k1').textContent=f(a);$('#k2').textContent=f(b);$('#k3').textContent=f(c);$('#k4').textContent=f(S.length)}}
 function setRole(r){role=r;document.documentElement.dataset.role=r;store.set('role',r);$('#accueil').hidden=true;kpis();show(r==='copro'?'syn':'imm');window.scrollTo(0,0)}
 function renderAll(){renderImm();renderSyn();renderSuivi();kpis();
-  $('#src').textContent=isDemo?'Données fictives de démonstration (adresses et syndics inventés). Charge le vrai fichier RNIC dans « Importer le RNIC ».':`Données RNIC (Paris, fichier du ${maj||'jour importé'}) : ${data.length.toLocaleString('fr-FR')} copropriétés. Licence Ouverte 2.0, source : Registre national d'immatriculation des copropriétés, data.gouv.fr. Le registre peut être en retard sur la réalité : un mandat « expiré » a parfois été renouvelé sans mise à jour. Avis : lien de recherche Google Maps, aucun avis stocké.`}
+  $('#src').textContent=isDemo?'Données fictives de démonstration (adresses et syndics inventés). Charge le vrai fichier RNIC dans « Importer le RNIC ».':`Données RNIC (${depNom}, mises à jour le ${maj||'jour importé'}) : ${data.length.toLocaleString('fr-FR')} copropriétés. Licence Ouverte 2.0, source : Registre national d'immatriculation des copropriétés, data.gouv.fr. Le registre peut être en retard sur la réalité : un mandat « expiré » a parfois été renouvelé sans mise à jour. Avis : lien de recherche Google Maps, aucun avis stocké.`}
 
 function setMode(m){$('#split').dataset.m=m;document.querySelectorAll('.switch [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));if(map)setTimeout(()=>map.invalidateSize(),50)}
 function show(v){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
   ['imm','syn','suivi','imp'].forEach(x=>$('#v-'+x).hidden=x!==v);store.set('tab',v);if(v==='imm'&&map)setTimeout(()=>map.invalidateSize(),50)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 ['#q','#st','#win','#minlots','#sort'].forEach(s=>$(s).addEventListener('input',renderImm));
-['#qs','#qa','#sz','#pro'].forEach(s=>$(s).addEventListener('input',renderSyn));$('#zone').addEventListener('change',renderList);
+['#qs','#qa','#sz','#pro'].forEach(s=>$(s).addEventListener('input',renderSyn));
+$('#depsel').addEventListener('change',e=>{$('#q').value='';$('#qa').value='';loadReal(e.target.value)});$('#zone').addEventListener('change',renderList);
 document.addEventListener('click',e=>{
   const f=e.target.closest('[data-f]');if(f){const id=f.dataset.f;follow.has(id)?follow.delete(id):follow.add(id);store.set('suivi',[...follow]);renderAll();return}
   const rb=e.target.closest('#accueil [data-role]');if(rb){setRole(rb.dataset.role);return}
@@ -300,7 +320,7 @@ $('#file').addEventListener('change',async e=>{
     data=out;isDemo=false;renderAll();msg.textContent=`Terminé : ${out.length.toLocaleString('fr-FR')} copropriétés chargées${out.length>=30000?' (limite de 30 000 atteinte)':''}.`;
   }catch(err){msg.textContent='Erreur de lecture : '+err.message}
 });
-$('#reset').addEventListener('click',()=>{$('#imp-msg').textContent='Données de Paris rechargées.';loadReal()});
+$('#reset').addEventListener('click',()=>{$('#imp-msg').textContent='Données du département rechargées.';loadReal(curDep)});
 
 initMap();role=store.get('role','');if(role)document.documentElement.dataset.role=role;renderAll();
 show(role==='copro'?'syn':store.get('tab','imm'));if(!role)$('#accueil').hidden=false;loadReal();

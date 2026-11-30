@@ -1,7 +1,7 @@
 # Mandats de syndic à reprendre
 
-Prototype : copropriétés de Paris dont le mandat de syndic arrive à échéance, et syndics qui les gèrent.
+Prototype : copropriétés françaises dont le mandat de syndic arrive à échéance, et syndics qui les gèrent.
 
 - Source : Registre national d'immatriculation des copropriétés (RNIC), data.gouv.fr, Licence Ouverte 2.0.
-- `paris.json` est mis à jour chaque jour par le robot `.github/workflows/maj-quotidienne.yml`.
+- Toute la France, un fichier par département. Le robot `.github/workflows/maj-quotidienne.yml` télécharge le RNIC chaque jour, découpe les données et publie le site (GitHub Pages, source « GitHub Actions »).
 - Les avis syndics sont un simple lien de recherche Google Maps : aucun avis n'est stocké.

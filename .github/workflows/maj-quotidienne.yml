@@ -2,21 +2,36 @@ name: Mise à jour quotidienne RNIC
 on:
   schedule:
     - cron: '0 5 * * *'   # tous les jours à 6 h (heure de Paris en hiver)
+  push:
+    branches: [main]      # republie aussi à chaque modification de l'appli
   workflow_dispatch:       # bouton "Run workflow" pour lancer à la main
 permissions:
-  contents: write
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
 jobs:
-  maj:
+  construire:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: python scripts/fetch.py
-      - run: python scripts/build.py rnic.csv paris.json 75
       - run: |
-          git config user.name "maj-auto"
-          git config user.email "actions@users.noreply.github.com"
-          git add paris.json
-          git diff --cached --quiet || git commit -m "Données RNIC du $(date +%F)"
-          git push
+          mkdir -p _site
+          cp index.html _site/ && cp -r lib _site/
+          python scripts/build_all.py rnic.csv _site
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: _site }
+  publier:
+    needs: construire
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
