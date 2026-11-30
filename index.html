@@ -115,7 +115,7 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 <div><label for="q">Ville, code postal ou adresse</label><input id="q" placeholder="ex. code postal, ville ou rue"></div>
 <div><label for="win">Fin de mandat</label><select id="win"><option value="0">Déjà expiré</option><option value="90">Dans les 3 mois</option><option value="180" selected>Dans les 6 mois</option><option value="365">Dans les 12 mois</option><option value="9999">Toutes</option></select></div>
 <div><label for="minlots">Lots minimum</label><input id="minlots" type="number" min="0" inputmode="numeric" placeholder="0"></div>
-<div><label for="st">Situation</label><select id="st"><option value="all">Toutes</option><option value="en">Mandat en cours</option><option value="sans">Sans syndic déclaré</option></select></div>
+<div><label for="st">Situation</label><select id="st"><option value="all">Toutes</option><option value="en">Mandat en cours</option><option value="sans">Sans syndic déclaré</option><option value="ben">Gérée par un bénévole</option></select></div>
 <div><label for="sort">Trier par</label><select id="sort"><option value="date">Date de fin</option><option value="lots">Nombre de lots</option></select></div>
 </div>
 <div class="switch"><button class="btn on" type="button" data-m="list">Liste</button><button class="btn" type="button" data-m="map">Carte</button></div>
@@ -129,7 +129,7 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 <div class="filters"><div><label for="qa">Où est votre immeuble ?</label><input id="qa" placeholder="Code postal ou ville"></div>
 <div><label for="qs">Nom du syndic</label><input id="qs" placeholder="ex. Cabinet"></div>
 <div><label for="sz">Taille du syndic</label><select id="sz"><option value="0">Toutes</option><option value="1">Petit (moins de 50 copros)</option><option value="2">Moyen (50 à 300)</option><option value="3">Grand (plus de 300)</option></select></div>
-<label class="syncheck"><input type="checkbox" id="pro" checked> Professionnels uniquement</label></div>
+</div>
 <p class="count" id="c-syn"></p><div id="l-syn"></div>
 </section>
 <section id="v-suivi" hidden><p class="count" id="c-suivi"></p><div id="l-suivi"></div></section>
@@ -172,7 +172,7 @@ function demo(){
 let data=demo(),isDemo=true,maj='';
 const ST=['Mandat en cours','Pas de mandat en cours','Mandat expiré, pas de successeur','Mandat expiré, successeur déclaré'];
 let depNom='Paris',curDep=store.get('dep','75'),depsList=null;
-function toData(j){return j.copros.map(r=>{const s=j.syndics[r[7]]||[];return{id:r[0],nom:r[1],adr:r[2],cp:r[3],ville:r[4],end:r[5]?new Date(r[5]+'T00:00'):null,lots:r[6],syn:s[0]||'',siret:s[1]||'',type:s[2]||'',st:r[8],lat:r[9],lon:r[10]}})}
+function toData(j){return j.copros.map(r=>{const s=j.syndics[r[7]]||[];return{id:r[0],nom:r[1],adr:r[2],cp:r[3],ville:r[4],end:r[5]?new Date(r[5]+'T00:00'):null,lots:r[6],syn:s[0]||'',siret:s[1]||'',type:s[2]||'',st:r[8],lat:r[9],lon:r[10],ben:r[7]===-2}})}
 async function loadReal(dep){
   $('#src').textContent='Chargement des données…';
   try{
@@ -196,18 +196,18 @@ function row(c){
   <div><div class="name">${esc(c.nom||'Copropriété '+c.id)}</div>
   <div class="meta">${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}</div>
   <span class="tag st">${d!==null&&d<0?'Expiré le':'Fin le'} ${esc(fmt(c.end))}</span><span class="tag">${esc(c.lots||'?')} lots</span>${c.st?`<span class="tag">${esc(ST[c.st])}</span>`:''}
-  <div class="meta" style="margin-top:6px">Syndic actuel : <button class="linkish" data-syn="${esc(c.syn)}">${esc(c.syn||'Aucun syndic déclaré')}</button></div></div>
+  <div class="meta" style="margin-top:6px">Syndic actuel : <button class="linkish" data-syn="${esc(c.syn)}">${esc(c.syn||(c.ben?'Syndic bénévole (non professionnel)':'Aucun syndic déclaré'))}</button></div></div>
   <div class="acts">${c.lat!=null?`<button class="btn" data-map="${esc(c.id)}">Voir sur la carte</button>`:''}<button class="btn ${on?'on':''}" data-f="${esc(c.id)}" aria-pressed="${on}">${on?'Suivi':'Suivre'}</button></div></article>`;
 }
 function filtered(){
   const q=$('#q').value.trim().toLowerCase(),st=$('#st').value,w=+$('#win').value,ml=+$('#minlots').value||0,so=$('#sort').value;
   let l=data.filter(c=>{const d=daysTo(c.end);if(d===null)return w===9999;
-    if(w===0?d>=0:(w!==9999&&(d<0||d>w)))return false;if((c.lots||0)<ml)return false;if(st==='en'&&c.st!==0)return false;if(st==='sans'&&(c.st===0||c.st===3))return false;
+    if(w===0?d>=0:(w!==9999&&(d<0||d>w)))return false;if((c.lots||0)<ml)return false;if(st==='en'&&c.st!==0)return false;if(st==='sans'&&(c.st===0||c.st===3))return false;if(st==='ben'&&!c.ben)return false;
     return !q||(c.adr+' '+c.cp+' '+c.ville+' '+c.nom).toLowerCase().includes(q)});
   l.sort(so==='lots'?(a,b)=>b.lots-a.lots:(a,b)=>(a.end||0)-(b.end||0));return l}
 let cur=[],map=null,cluster=null;const markers=new Map();
 const urg=c=>{const d=daysTo(c.end);return d===null?'none':d<0?'late':d<=90?'soon':''};
-function popup(c){return `<b>${esc(c.nom||'Copropriété')}</b><br>${esc(c.adr)}, ${esc(c.cp)}<br>${daysTo(c.end)<0?'Expiré le':'Fin le'} ${esc(fmt(c.end))} · ${esc(c.lots)} lots<br>Syndic : ${esc(c.syn||'aucun déclaré')}`}
+function popup(c){return `<b>${esc(c.nom||'Copropriété')}</b><br>${esc(c.adr)}, ${esc(c.cp)}<br>${daysTo(c.end)<0?'Expiré le':'Fin le'} ${esc(fmt(c.end))} · ${esc(c.lots)} lots<br>Syndic : ${esc(c.syn||(c.ben?'bénévole':'aucun déclaré'))}`}
 function initMap(){if(map||!window.L)return;
   map=L.map('map',{preferCanvas:true}).setView([48.8566,2.3422],12);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
@@ -237,9 +237,9 @@ function areaTest(){const raw=$('#qa').value.trim();if(!raw)return null;const dg
   if(curDep==='75'&&dg&&dg.length<=2&&/^\d+$/.test(raw)){const cp='750'+dg.padStart(2,'0');return c=>c.cp===cp}
   const t=nrm(raw);return c=>nrm(c.ville).includes(t)||c.cp.startsWith(raw)}
 function renderSyn(){
-  const q=$('#qs').value.trim().toLowerCase(),at=areaTest(),sz=+$('#sz').value,pro=$('#pro').checked;
+  const q=$('#qs').value.trim().toLowerCase(),at=areaTest(),sz=+$('#sz').value;
   const loc=new Map();if(at)for(const c of data)if(c.syn&&at(c))loc.set(c.syn,(loc.get(c.syn)||0)+1);
-  let l=syndics().map(o=>({...o,local:loc.get(o.nom)||0})).filter(o=>(!q||o.nom.toLowerCase().includes(q))&&(!at||o.local>0)&&(!pro||o.type==='professionnel'||!o.type)
+  let l=syndics().map(o=>({...o,local:loc.get(o.nom)||0})).filter(o=>(!q||o.nom.toLowerCase().includes(q))&&(!at||o.local>0)
     &&(!sz||(sz===1?o.n<50:sz===2?o.n>=50&&o.n<=300:o.n>300)));
   if(at)l.sort((x,y)=>y.local-x.local);
   $('#c-syn').innerHTML=`<span>${l.length}</span> syndic${l.length>1?'s':''}${at?' actif'+(l.length>1?'s':'')+' dans ce secteur':''}`;
@@ -273,7 +273,7 @@ function show(v){document.querySelectorAll('nav button').forEach(b=>b.setAttribu
   ['imm','syn','suivi','imp'].forEach(x=>$('#v-'+x).hidden=x!==v);store.set('tab',v);if(v==='imm'&&map)setTimeout(()=>map.invalidateSize(),50)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 ['#q','#st','#win','#minlots','#sort'].forEach(s=>$(s).addEventListener('input',renderImm));
-['#qs','#qa','#sz','#pro'].forEach(s=>$(s).addEventListener('input',renderSyn));
+['#qs','#qa','#sz'].forEach(s=>$(s).addEventListener('input',renderSyn));
 $('#depsel').addEventListener('change',e=>{$('#q').value='';$('#qa').value='';loadReal(e.target.value)});$('#zone').addEventListener('change',renderList);
 document.addEventListener('click',e=>{
   const f=e.target.closest('[data-f]');if(f){const id=f.dataset.f;follow.has(id)?follow.delete(id):follow.add(id);store.set('suivi',[...follow]);renderAll();return}

@@ -21,7 +21,8 @@ with open(src,encoding='utf-8',errors='replace',newline='') as f:
       ville=r['commune_adresse'].strip()
       if ville.isupper(): ville=ville.title()
     s=r['raison_sociale_representant_legal'].strip();k=-1
-    if s:
+    if s and r['type_syndic'].strip()!='professionnel': k=-2  # syndic bénévole : nom masqué (donnée personnelle)
+    elif s:
       key=(s,r['siret_representant_legal'].strip())
       if key not in D['syn']: D['syn'][key]=len(D['synl']);D['synl'].append([s,key[1],r['type_syndic'].strip()])
       k=D['syn'][key]
