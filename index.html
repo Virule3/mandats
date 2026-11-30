@@ -115,7 +115,7 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 <h1 id="h1">Les copropriétés qui changent bientôt de syndic</h1>
 <p class="sub" id="sub">Mandats arrivant à échéance, copros sans syndic et syndics en place, d'après le Registre national des copropriétés.</p>
 <div class="depwrap" id="depwrap"><label for="depsel">Département</label><select id="depsel"><option value="75">75 · Paris</option></select></div>
-<div class="kpis"><div class="kpi"><b id="k1">…</b><span id="kl1">mandats finissant sous 6 mois</span></div><div class="kpi"><b id="k2">…</b><span id="kl2">mandats déjà expirés</span></div><div class="kpi"><b id="k3">…</b><span id="kl3">copros sans syndic déclaré</span></div><div class="kpi"><b id="k4">…</b><span id="kl4">syndics référencés</span></div></div>
+<div class="kpis"><div class="kpi"><b id="k1">…</b><span id="kl1">mandats finissant sous 6 mois</span></div><div class="kpi"><b id="k2">…</b><span id="kl2">mandats déjà expirés</span></div><div class="kpi"><b id="k3">…</b><span id="kl3">copros sans représentant légal connu</span></div><div class="kpi"><b id="k4">…</b><span id="kl4">syndics référencés</span></div></div>
 </header></div>
 <div class="band" style="padding-bottom:0"><nav role="tablist">
 <button role="tab" id="t-imm" aria-selected="true" data-v="imm">Immeubles</button>
@@ -129,7 +129,7 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 <div><label for="q">Ville, code postal ou adresse</label><input id="q" placeholder="ex. code postal, ville ou rue"></div>
 <div><label for="win">Fin de mandat</label><select id="win"><option value="0">Déjà expiré</option><option value="90">Dans les 3 mois</option><option value="180" selected>Dans les 6 mois</option><option value="365">Dans les 12 mois</option><option value="9999">Toutes</option></select></div>
 <div><label for="minlots">Lots minimum</label><input id="minlots" type="number" min="0" inputmode="numeric" placeholder="0"></div>
-<div><label for="st">Situation</label><select id="st"><option value="all">Toutes</option><option value="en">Mandat en cours</option><option value="sans">Sans syndic déclaré</option><option value="ben">Gérée par un bénévole</option></select></div>
+<div><label for="st">Situation</label><select id="st"><option value="all">Toutes</option><option value="en">Mandat en cours</option><option value="sans">Sans syndic déclaré</option><option value="ben">Gérée par un bénévole</option><option value="norep">Pas de représentant légal connu</option></select></div>
 <div><label for="sort">Trier par</label><select id="sort"><option value="date">Date de fin</option><option value="lots">Nombre de lots</option></select></div>
 </div>
 <div class="switch"><button class="btn on" type="button" data-m="list">Liste</button><button class="btn" type="button" data-m="map">Carte</button></div>
@@ -207,24 +207,28 @@ const daysTo=d=>d?Math.round((d-today)/DAY):null;
 const gmaps=(n,v)=>'https://www.google.com/maps/search/'+encodeURIComponent(n+' '+v);
 function row(c){
   const d=daysTo(c.end),cls=d===null?'':d<0?'late':d<=90?'soon':'';
-  const big=d===null?'?':d<0?'+'+(-d):d, lab=d===null?'date inconnue':d<0?'jours de retard':'jours restants';
+  const big=d===null?'—':d<0?'+'+(-d):d, lab=d===null?'aucun mandat connu':d<0?'jours de retard':'jours restants';
   const on=follow.has(c.id);
   return `<article class="row ${cls}" id="r-${esc(c.id)}"><div class="days">${esc(big)}<small>${lab}</small></div>
   <div><div class="name">${esc(c.nom||'Copropriété '+c.id)}</div>
   <div class="meta">${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}</div>
   <span class="tag st">${d!==null&&d<0?'Expiré le':'Fin le'} ${esc(fmt(c.end))}</span><span class="tag">${esc(c.lots||'?')} lots</span>${c.st?`<span class="tag">${esc(ST[c.st])}</span>`:''}
-  <div class="meta" style="margin-top:6px">Syndic actuel : <button class="linkish" data-syn="${esc(c.syn)}">${esc(c.syn||(c.ben?'Syndic bénévole (non professionnel)':'Aucun syndic déclaré'))}</button></div></div>
+  <div class="meta" style="margin-top:6px">Syndic actuel : <button class="linkish" data-syn="${esc(c.syn)}">${esc(c.syn||(c.ben?'Syndic bénévole (non professionnel)':'Pas de représentant légal connu'))}</button></div></div>
   <div class="acts">${c.lat!=null?`<button class="btn" data-map="${esc(c.id)}">Voir sur la carte</button>`:''}<button class="btn ${on?'on':''}" data-f="${esc(c.id)}" aria-pressed="${on}">${on?'Suivi':'Suivre'}</button></div></article>`;
 }
 function filtered(){
   const q=$('#q').value.trim().toLowerCase(),st=$('#st').value,w=+$('#win').value,ml=+$('#minlots').value||0,so=$('#sort').value;
-  let l=data.filter(c=>{const d=daysTo(c.end);if(d===null)return w===9999;
+  const norep=c=>!c.syn&&!c.ben;
+  $('#win').disabled=st==='norep';
+  let l=data.filter(c=>{const d=daysTo(c.end);
+    if(st==='norep'){if(!norep(c)||(c.lots||0)<ml)return false;return !q||(c.adr+' '+c.cp+' '+c.ville+' '+c.nom).toLowerCase().includes(q)}
+    if(d===null)return w===9999;
     if(w===0?d>=0:(w!==9999&&(d<0||d>w)))return false;if((c.lots||0)<ml)return false;if(st==='en'&&c.st!==0)return false;if(st==='sans'&&(c.st===0||c.st===3))return false;if(st==='ben'&&!c.ben)return false;
     return !q||(c.adr+' '+c.cp+' '+c.ville+' '+c.nom).toLowerCase().includes(q)});
-  l.sort(so==='lots'?(a,b)=>b.lots-a.lots:(a,b)=>(a.end||0)-(b.end||0));return l}
+  l.sort(so==='lots'?(a,b)=>b.lots-a.lots:(a,b)=>(a.end?+a.end:9e15)-(b.end?+b.end:9e15));return l}
 let cur=[],map=null,cluster=null;const markers=new Map();
 const urg=c=>{const d=daysTo(c.end);return d===null?'none':d<0?'late':d<=90?'soon':''};
-function popup(c){return `<b>${esc(c.nom||'Copropriété')}</b><br>${esc(c.adr)}, ${esc(c.cp)}<br>${daysTo(c.end)<0?'Expiré le':'Fin le'} ${esc(fmt(c.end))} · ${esc(c.lots)} lots<br>Syndic : ${esc(c.syn||(c.ben?'bénévole':'aucun déclaré'))}`}
+function popup(c){return `<b>${esc(c.nom||'Copropriété')}</b><br>${esc(c.adr)}, ${esc(c.cp)}<br>${daysTo(c.end)<0?'Expiré le':'Fin le'} ${esc(fmt(c.end))} · ${esc(c.lots)} lots<br>Syndic : ${esc(c.syn||(c.ben?'bénévole':'pas de représentant légal connu'))}`}
 function initMap(){if(map||!window.L)return;
   map=L.map('map',{preferCanvas:true}).setView([48.8566,2.3422],12);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
@@ -283,7 +287,7 @@ function renderMap2(){if(!map2)return;secLayer.clearLayers();const secs=sectors(
     const top=[...loc.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10).map(e=>e[0]),col=c=>{if(!c.syn)return c.ben?'#c9cdd2':'#ffffff';const i=top.indexOf(c.syn);return i<0?'#9aa5b5':PAL[i]};
     const nom=(secs.find(s=>s.key===sec)||{}).nom||sec;$('#m2title').textContent='Immeubles de '+nom+' par syndic';$('#m2sub').textContent='Chaque point est une copropriété, colorée selon son syndic. Clique sur un point pour le détail.';
     for(const c of pts)L.circleMarker([c.lat,c.lon],{radius:4.5,color:'#4b5056',weight:.8,fillColor:col(c),fillOpacity:.9}).bindPopup(()=>popup(c)).addTo(secLayer);
-    $('#leg2').innerHTML=top.map((n,i)=>`<button data-focus="${esc(n)}"><i style="background:${PAL[i]}"></i>${esc(n)}</button>`).join('')+'<span><i style="background:#9aa5b5"></i>Autres pros</span><span><i style="background:#c9cdd2"></i>Bénévole</span><span><i style="background:#fff;border:1px solid #4b5056"></i>Sans syndic</span>';
+    $('#leg2').innerHTML=top.map((n,i)=>`<button data-focus="${esc(n)}"><i style="background:${PAL[i]}"></i>${esc(n)}</button>`).join('')+'<span><i style="background:#9aa5b5"></i>Autres pros</span><span><i style="background:#c9cdd2"></i>Bénévole</span><span><i style="background:#fff;border:1px solid #4b5056"></i>Pas de représentant légal</span>';
     return}
   if(!focus){const top=syndics().slice(0,10).map(o=>o.nom),col=n=>{const i=top.indexOf(n);return i<0?'#9aa5b5':PAL[i]};
     $('#m2title').textContent='Syndic leader dans chaque secteur';$('#m2sub').textContent='Taille du rond : nombre de copros gérées par des pros. Couleur : le syndic qui en gère le plus. Clique sur un rond pour le détail.';
@@ -309,7 +313,7 @@ function renderShares(){const sec=$('#sec').value,box=$('#shares');if(!sec){box.
   const L2=[...loc.entries()].sort((a,b)=>b[1]-a[1]),top=L2.slice(0,10),autres=L2.slice(10).reduce((s,e)=>s+e[1],0),pros=n-ben-none;
   const row=(lab,k,color,f)=>`<div class="sh">${f?`<button data-focus="${esc(f)}" title="${esc(lab)}">${esc(lab)}</button>`:`<span>${esc(lab)}</span>`}<div class="bar"><i style="width:${n?(100*k/n).toFixed(1):0}%;background:${color}"></i></div><span class="v">${k} · ${pct(k,n)}</span></div>`;
   box.hidden=false;box.innerHTML=`<b style="font-size:17px">Parts de marché : ${esc(cs[0]?cs[0].ville:sec)}</b><div class="meta" style="margin-bottom:8px">${n.toLocaleString('fr-FR')} copropriétés, dont ${pros.toLocaleString('fr-FR')} gérées par ${L2.length} syndics pros. Clique sur un syndic pour voir ses immeubles.</div>`
-   +top.map(([s,k],i)=>row(s,k,PAL[i],s)).join('')+(autres?row(`Autres syndics pros (${L2.length-10})`,autres,'#9aa5b5'):'')+(ben?row('Syndics bénévoles',ben,'#c9cdd2'):'')+(none?row('Sans syndic déclaré',none,'#e5e2e3'):'')}
+   +top.map(([s,k],i)=>row(s,k,PAL[i],s)).join('')+(autres?row(`Autres syndics pros (${L2.length-10})`,autres,'#9aa5b5'):'')+(ben?row('Syndics bénévoles',ben,'#c9cdd2'):'')+(none?row('Pas de représentant légal connu',none,'#e5e2e3'):'')}
 function setSector(k){$('#sec').value=k||'';focus='';$('#focus').value='';renderSyn();renderShares();renderMap2();
   if(k){const pts=data.filter(c=>secKey(c)===k&&c.lat!=null);if(pts.length)map2.fitBounds(pts.map(c=>[c.lat,c.lon]),{padding:[30,30],maxZoom:16})}else fitOn(map2)}
 /* Alertes sur les immeubles suivis : calculées dans l'appli à chaque ouverture, sans serveur */
@@ -375,11 +379,11 @@ function renderSuivi(){
    +(ailleurs.length?`<p class="meta" style="margin-top:14px">Suivis dans d'autres départements : ${ailleurs.map(s=>esc(s.nom)+' ('+esc(s.dep)+')').join(', ')}</p>`:'');
 }
 let role='syndic';
-const TXT={syndic:{h1:'Les copropriétés qui changent bientôt de syndic',sub:"Mandats arrivant à échéance, copros sans syndic et syndics en place, d'après le Registre national des copropriétés.",k:['mandats finissant sous 6 mois','mandats déjà expirés','copros sans syndic déclaré','syndics référencés']},
+const TXT={syndic:{h1:'Les copropriétés qui changent bientôt de syndic',sub:"Mandats arrivant à échéance, copros sans syndic et syndics en place, d'après le Registre national des copropriétés.",k:['mandats finissant sous 6 mois','mandats déjà expirés','copros sans représentant légal connu','syndics référencés']},
  copro:{h1:'Trouvez le bon syndic pour votre immeuble',sub:"Les syndics réellement actifs dans votre quartier, la taille de leur portefeuille et leurs avis Google.",k:['syndics professionnels','copropriétés dans le département','copros sans syndic déclaré','copros par syndic en moyenne']}};
 function kpis(){const f=n=>Math.round(n).toLocaleString('fr-FR'),t=TXT[role||'syndic'];
   $('#h1').textContent=t.h1;$('#sub').textContent=t.sub;t.k.forEach((s,i)=>$('#kl'+(i+1)).textContent=s);
-  let a=0,b=0,c=0;for(const x of data){const d=daysTo(x.end);if(d!==null){if(d<0)b++;else if(d<=180)a++}if(x.st===1||x.st===2)c++}
+  let a=0,b=0,c=0;for(const x of data){const d=daysTo(x.end);if(d!==null){if(d<0)b++;else if(d<=180)a++}if(!x.syn&&!x.ben)c++}
   const S=syndics();
   if(false){const pros=S.filter(o=>o.type==='professionnel'||!o.type);$('#k1').textContent=f(pros.length);$('#k2').textContent=f(data.length);$('#k3').textContent=f(c);$('#k4').textContent=f(S.reduce((s,o)=>s+o.n,0)/Math.max(1,S.length))}
   else{$('#k1').textContent=f(a);$('#k2').textContent=f(b);$('#k3').textContent=f(c);$('#k4').textContent=f(S.length)}}
