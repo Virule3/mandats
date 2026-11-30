@@ -8,7 +8,12 @@ def retry(fn,essais=5):
       if i==essais-1: raise
       print(f'Échec ({e}), nouvel essai dans {30*(i+1)} s'); time.sleep(30*(i+1))
 q=urllib.parse.quote('registre national immatriculation coproprietes')
-d=retry(lambda: json.load(urllib.request.urlopen(f'https://www.data.gouv.fr/api/1/datasets/?q={q}&page_size=10',timeout=60)))
+def recherche():
+  try: return json.load(urllib.request.urlopen(f'https://www.data.gouv.fr/api/1/datasets/?q={q}&page_size=10',timeout=60))
+  except Exception:
+    ds=json.load(urllib.request.urlopen('https://www.data.gouv.fr/api/1/datasets/registre-national-dimmatriculation-des-coproprietes/',timeout=60))
+    return {'data':[ds]}
+d=retry(recherche)
 best=None
 for ds in d['data']:
   for r in ds['resources']:

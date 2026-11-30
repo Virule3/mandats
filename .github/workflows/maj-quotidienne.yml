@@ -17,11 +17,33 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: python scripts/fetch.py
+      - uses: actions/cache/restore@v4
+        with:
+          path: data-cache
+          key: rnic-${{ github.run_id }}
+          restore-keys: rnic-
+      - id: fetch
+        continue-on-error: true
+        run: python scripts/fetch.py
       - run: |
           mkdir -p _site
           cp index.html manifest.webmanifest sw.js _site/ && cp -r lib icons _site/
-          python scripts/build_all.py rnic.csv _site
+      - name: Construire les données (ou reprendre les dernières si data.gouv.fr est indisponible)
+        run: |
+          if [ "${{ steps.fetch.outcome }}" = "success" ]; then
+            python scripts/build_all.py rnic.csv _site
+            rm -rf data-cache && cp -r _site/data data-cache
+          elif [ -d data-cache ]; then
+            echo "data.gouv.fr indisponible : on republie les dernières données connues."
+            cp -r data-cache _site/data
+          else
+            echo "data.gouv.fr indisponible et aucune donnée en réserve." && exit 1
+          fi
+      - if: steps.fetch.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: data-cache
+          key: rnic-${{ github.run_id }}
       - name: Publier sur Cloudflare Pages (site protégé par Cloudflare Access)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
