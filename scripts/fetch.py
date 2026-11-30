@@ -22,7 +22,9 @@ for ds in d['data']:
     if 'rnc-data-gouv-with-qpv' in t and (r.get('url') or '').endswith('.csv'):
       m=re.search(r'/(\d{8})-\d{6}/',r['url'])
       cands.append(((m.group(1) if m else ''),(r.get('last_modified') or ''),r['url']))
-cands=sorted(set(cands),reverse=True)
+import datetime
+limite=(datetime.date.today()-datetime.timedelta(days=20)).strftime('%Y%m%d')
+cands=sorted({c for c in cands if c[0]>=limite},reverse=True)  # jamais de fichier trop ancien (format différent)
 if not cands: raise SystemExit('Fichier RNIC introuvable sur data.gouv.fr')
 for _,_,url in cands[:5]:
   try:

@@ -36,6 +36,9 @@ jobs:
           elif [ -d data-cache ]; then
             echo "data.gouv.fr indisponible : on republie les dernières données connues."
             cp -r data-cache _site/data
+          elif git fetch --depth=1 origin data-secours; then
+            echo "data.gouv.fr indisponible : on publie les données de secours."
+            mkdir -p _site/data && git --work-tree=_site checkout FETCH_HEAD -- data
           else
             echo "data.gouv.fr indisponible et aucune donnée en réserve." && exit 1
           fi
