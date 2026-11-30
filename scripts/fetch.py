@@ -14,12 +14,22 @@ def recherche():
     ds=json.load(urllib.request.urlopen('https://www.data.gouv.fr/api/1/datasets/registre-national-dimmatriculation-des-coproprietes/',timeout=60))
     return {'data':[ds]}
 d=retry(recherche)
-best=None
+import re
+cands=[]
 for ds in d['data']:
   for r in ds['resources']:
     t=(r.get('title') or '')+' '+(r.get('url') or '')
-    if 'rnc-data-gouv-with-qpv' in t and t.strip().endswith('.csv'):
-      if not best or (r.get('last_modified') or '')>(best.get('last_modified') or ''): best=r
-if not best: raise SystemExit('Fichier RNIC introuvable sur data.gouv.fr')
-print('Téléchargement :',best['url'])
-retry(lambda: urllib.request.urlretrieve(best['url'],'rnic.csv'))
+    if 'rnc-data-gouv-with-qpv' in t and (r.get('url') or '').endswith('.csv'):
+      m=re.search(r'/(\d{8})-\d{6}/',r['url'])
+      cands.append(((m.group(1) if m else ''),(r.get('last_modified') or ''),r['url']))
+cands=sorted(set(cands),reverse=True)
+if not cands: raise SystemExit('Fichier RNIC introuvable sur data.gouv.fr')
+for _,_,url in cands[:5]:
+  try:
+    print('Téléchargement :',url)
+    retry(lambda: urllib.request.urlretrieve(url,'rnic.csv'),essais=2)
+    break
+  except Exception as e:
+    print('Fichier indisponible, on essaie le suivant :',e)
+else:
+  raise SystemExit('Aucun fichier RNIC téléchargeable')
