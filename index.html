@@ -13,12 +13,12 @@
    PICTURE: bandeau bleu profond avec les chiffres clés, puis la liste en cartes
    COLOUR and TYPE: bleu profond #4b5056, blanc, bleu vif #7b1e34, rouge alerte #d64545 ; Plus Jakarta Sans
    LAYOUT: bandeau pleine largeur, onglets en pilules, filtres en carte, cartes empilées */
-:root{color-scheme:light dark;--bg:light-dark(#f5f4f4,#18171a);--card:light-dark(#fff,#232224);--ink:light-dark(#1f2024,#ededee);--grey:light-dark(#63636b,#a5a5ad);--line:light-dark(#e5e2e3,#3a3638);--soft:light-dark(#f3eef0,#2d2a2b);--navy:#4b5056;--blue:#7b1e34;--red:#d64545;--orange:#e08a1e;--later:#6b7078}
+:root{color-scheme:light dark;--bg:light-dark(#f5f4f4,#18171a);--card:light-dark(#fff,#232224);--ink:light-dark(#1f2024,#ededee);--grey:light-dark(#63636b,#a5a5ad);--line:light-dark(#e5e2e3,#3a3638);--soft:light-dark(#f3eef0,#2d2a2b);--navy:#7b1e34;--blue:#5a5f66;--red:#d64545;--orange:#e08a1e;--later:#6b7078}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(18px,3vw,32px) max(5vw,16px);max-width:1240px;margin:0 auto}
-.top{background:linear-gradient(135deg,#4b5056,#6b7078);color:#fff;border-bottom:6px solid #7b1e34}
+.top{background:linear-gradient(135deg,#6e1a2e,#8f2840);color:#fff;border-bottom:6px solid #5a5f66}
 header.band{padding-bottom:22px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;opacity:.9;margin-bottom:14px}
 .brand svg{width:28px;height:28px}
@@ -47,7 +47,7 @@ input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 
 .soon .tag.st{background:color-mix(in srgb,var(--orange) 16%,transparent);color:var(--orange)}
 .btn{font:inherit;font-weight:700;font-size:14px;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
 .btn.on{background:var(--navy);border-color:var(--navy);color:#fff}.btn.red{background:var(--blue);border-color:var(--blue);color:#fff}
-.linkish{background:none;border:0;padding:0;font:inherit;color:var(--blue);font-weight:600;text-decoration:none;cursor:pointer}
+.linkish{background:none;border:0;padding:0;font:inherit;color:light-dark(#4b5056,#c9cdd2);font-weight:600;text-decoration:none;cursor:pointer}
 .linkish:hover{text-decoration:underline}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .empty{padding:40px 16px;color:var(--grey);text-align:center;background:var(--card);border-radius:16px;border:1px dashed var(--line)}
@@ -92,7 +92,7 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 @media(prefers-reduced-motion:no-preference){.row{animation:in .3s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style></head><body>
 <div class="top"><header class="band">
-<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="9" width="12" height="19" rx="2" fill="#fff" opacity=".9"/><rect x="15" y="4" width="12" height="24" rx="2" fill="#7b1e34"/><g fill="#4b5056"><rect x="8" y="13" width="3" height="3"/><rect x="8" y="19" width="3" height="3"/><rect x="18" y="8" width="3" height="3"/><rect x="18" y="14" width="3" height="3"/><rect x="18" y="20" width="3" height="3"/><rect x="22" y="8" width="3" height="3"/><rect x="22" y="14" width="3" height="3"/><rect x="22" y="20" width="3" height="3"/></g></svg>Mandats à reprendre</div>
+<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="9" width="12" height="19" rx="2" fill="#fff" opacity=".9"/><rect x="15" y="4" width="12" height="24" rx="2" fill="#c9cdd2"/><g fill="#7b1e34"><rect x="8" y="13" width="3" height="3"/><rect x="8" y="19" width="3" height="3"/><rect x="18" y="8" width="3" height="3"/><rect x="18" y="14" width="3" height="3"/><rect x="18" y="20" width="3" height="3"/><rect x="22" y="8" width="3" height="3"/><rect x="22" y="14" width="3" height="3"/><rect x="22" y="20" width="3" height="3"/></g></svg>Mandats à reprendre</div>
 <h1 id="h1">Les copropriétés qui changent bientôt de syndic</h1>
 <p class="sub" id="sub">Mandats arrivant à échéance, copros sans syndic et syndics en place, d'après le Registre national des copropriétés.</p>
 <div class="depwrap" id="depwrap"><label for="depsel">Département</label><select id="depsel"><option value="75">75 · Paris</option></select></div>
