@@ -3,59 +3,71 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mandats à reprendre</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: outil de prospection net et sérieux, comme un tableau de gare
-   IDEA: le tableau des départs, chaque mandat qui arrive à échéance est un train qui part
-   PICTURE: la liste elle-même, avec un grand compte à rebours en jours en colonne gauche
-   COLOUR and TYPE: blanc, noir, rouge signal #e4002b, un gris ; Archivo large et grasse
-   LAYOUT: bord gauche strict, gros chiffres suspendus, filet noir épais en haut */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--grey:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#e2e2e2,#2a2a2a);--soft:light-dark(#f4f4f4,#1a1a1a);--red:#e4002b}
+/* VOICE: logiciel B2B sérieux pour professionnels de la copropriété
+   IDEA: un tableau de bord de prospection, comme un portefeuille d'immeubles
+   PICTURE: bandeau bleu profond avec les chiffres clés, puis la liste en cartes
+   COLOUR and TYPE: bleu profond #12355b, blanc, bleu vif #2f80ed, rouge alerte #d64545 ; Plus Jakarta Sans
+   LAYOUT: bandeau pleine largeur, onglets en pilules, filtres en carte, cartes empilées */
+:root{color-scheme:light dark;--bg:light-dark(#f3f6fa,#0b1726);--card:light-dark(#fff,#13243a);--ink:light-dark(#14213d,#e8eef6);--grey:light-dark(#5d6b82,#9fb0c6);--line:light-dark(#e1e7ef,#22364f);--soft:light-dark(#eef3fa,#1a2e48);--navy:#12355b;--blue:#2f80ed;--red:#d64545;--orange:#e08a1e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
-.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
-header.band{border-top:10px solid var(--ink);padding-bottom:8px}
-h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 6px;font-stretch:112%;font-weight:800;text-wrap:balance}
-.sub{color:var(--grey);margin:0;max-width:62ch}
-nav{display:flex;flex-wrap:wrap;gap:0;border-bottom:3px solid var(--ink);margin-top:18px}
-nav button{font:inherit;font-weight:700;background:none;border:0;color:var(--grey);padding:12px 16px;min-height:44px;cursor:pointer;border-bottom:4px solid transparent;margin-bottom:-3px}
-nav button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
-button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:18px 0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,32px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.top{background:linear-gradient(135deg,#12355b,#1c4f86);color:#fff}
+header.band{padding-bottom:22px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;opacity:.9;margin-bottom:14px}
+.brand svg{width:28px;height:28px}
+h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:0 0 8px;font-weight:800;text-wrap:balance}
+.sub{color:#c9d8ec;margin:0;max-width:62ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-top:22px}
+.kpi{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-size:clamp(24px,3.5vw,32px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:13px;color:#c9d8ec}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+nav button{font:inherit;font-weight:700;font-size:15px;background:var(--card);border:1px solid var(--line);color:var(--grey);padding:10px 18px;min-height:44px;cursor:pointer;border-radius:999px}
+nav button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin:16px 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 label{display:block;font-size:13px;color:var(--grey);font-weight:600}
-input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;margin-top:4px;border:2px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink)}
-.count{font-weight:700;margin:4px 0 10px}.count span{color:var(--red)}
-.row{display:grid;grid-template-columns:7.5rem minmax(0,1fr) auto;gap:16px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
-.days{font-stretch:125%;font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
-.days small{display:block;font-size:13px;font-stretch:100%;font-weight:600;color:var(--grey);margin-top:4px}
-.late .days,.soon .days{color:var(--red)}
+input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 12px;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.count{font-weight:700;margin:4px 0 10px;color:var(--grey)}.count span{color:var(--ink);font-size:18px}
+.row{display:grid;grid-template-columns:6.5rem minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px;margin-bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(18,53,91,.06)}
+.days{text-align:center;background:var(--soft);border-radius:12px;padding:10px 4px;font-weight:800;font-size:clamp(22px,3vw,28px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--blue)}
+.days small{display:block;font-size:12px;font-weight:600;color:var(--grey);margin-top:4px;white-space:normal}
+.soon .days{color:var(--orange)}.late .days{color:var(--red)}
 .name{font-weight:700;font-size:17px}.meta{color:var(--grey);font-size:14px}
-.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;background:var(--soft);margin:6px 6px 0 0;white-space:nowrap}
-.late .tag.st{background:var(--red);color:#fff}
-.btn{font:inherit;font-weight:700;font-size:14px;min-height:44px;padding:8px 14px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
-.btn.on{background:var(--ink);color:var(--bg)}.btn.red{background:var(--red);border-color:var(--red);color:#fff}
-.linkish{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;min-height:0}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--soft);margin:8px 6px 0 0;white-space:nowrap}
+.late .tag.st{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.soon .tag.st{background:color-mix(in srgb,var(--orange) 16%,transparent);color:var(--orange)}
+.btn{font:inherit;font-weight:700;font-size:14px;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.btn.on{background:var(--navy);border-color:var(--navy);color:#fff}.btn.red{background:var(--blue);border-color:var(--blue);color:#fff}
+.linkish{background:none;border:0;padding:0;font:inherit;color:var(--blue);font-weight:600;text-decoration:none;cursor:pointer}
+.linkish:hover{text-decoration:underline}
 .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-.empty{padding:40px 0;color:var(--grey)}
+.empty{padding:40px 16px;color:var(--grey);text-align:center;background:var(--card);border-radius:16px;border:1px dashed var(--line)}
 .note{font-size:13px;color:var(--grey);margin-top:20px}
-.panel{background:var(--soft);padding:16px;margin:16px 0}
-.prog{height:8px;background:var(--line);margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--red)}
-pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}
+.panel .filters{border:0;padding:0}
+.prog{height:8px;background:var(--line);margin-top:10px;border-radius:99px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--blue)}
+pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-radius:10px}
 [hidden]{display:none!important}
-@media(max-width:600px){.row{grid-template-columns:5.5rem minmax(0,1fr)}.acts{grid-column:1/-1;justify-content:flex-start}}
-@media(prefers-reduced-motion:no-preference){.row{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media(max-width:600px){.row{grid-template-columns:5rem minmax(0,1fr);padding:14px}.acts{grid-column:1/-1;justify-content:flex-start}}
+@media(prefers-reduced-motion:no-preference){.row{animation:in .3s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style></head><body>
-<header class="band">
-<h1>Mandats de syndic à reprendre</h1>
-<p class="sub">Les copropriétés dont le mandat se termine bientôt, et les syndics qui les gèrent. Source prévue : Registre national des copropriétés (RNIC).</p>
-<nav role="tablist">
+<div class="top"><header class="band">
+<div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="9" width="12" height="19" rx="2" fill="#fff" opacity=".9"/><rect x="15" y="4" width="12" height="24" rx="2" fill="#2f80ed"/><g fill="#12355b"><rect x="8" y="13" width="3" height="3"/><rect x="8" y="19" width="3" height="3"/><rect x="18" y="8" width="3" height="3"/><rect x="18" y="14" width="3" height="3"/><rect x="18" y="20" width="3" height="3"/><rect x="22" y="8" width="3" height="3"/><rect x="22" y="14" width="3" height="3"/><rect x="22" y="20" width="3" height="3"/></g></svg>Mandats à reprendre</div>
+<h1>Les copropriétés qui changent bientôt de syndic</h1>
+<p class="sub">Mandats arrivant à échéance, copros sans syndic et syndics en place, d'après le Registre national des copropriétés.</p>
+<div class="kpis"><div class="kpi"><b id="k1">…</b><span>mandats finissant sous 6 mois</span></div><div class="kpi"><b id="k2">…</b><span>mandats déjà expirés</span></div><div class="kpi"><b id="k3">…</b><span>copros sans syndic déclaré</span></div><div class="kpi"><b id="k4">…</b><span>syndics référencés</span></div></div>
+</header></div>
+<div class="band" style="padding-bottom:0"><nav role="tablist">
 <button role="tab" id="t-imm" aria-selected="true" data-v="imm">Immeubles</button>
 <button role="tab" id="t-syn" aria-selected="false" data-v="syn">Syndics</button>
 <button role="tab" id="t-suivi" aria-selected="false" data-v="suivi">Ma liste</button>
-<button role="tab" id="t-imp" aria-selected="false" data-v="imp">Importer le RNIC</button>
-</nav>
-</header>
+<button role="tab" id="t-imp" aria-selected="false" data-v="imp">Importer</button>
+</nav></div>
 <main class="band" style="padding-top:0">
 <section id="v-imm">
 <div class="filters">
@@ -156,7 +168,9 @@ function renderSuivi(){
   $('#c-suivi').innerHTML=`<span>${l.length}</span> copropriété${l.length>1?'s':''} suivie${l.length>1?'s':''}`;
   $('#l-suivi').innerHTML=l.map(row).join('')||'<p class="empty">Ta liste est vide. Appuie sur « Suivre » sur un immeuble pour le garder ici.</p>';
 }
-function renderAll(){renderImm();renderSyn();renderSuivi();
+function kpis(){let a=0,b=0,c=0;for(const x of data){const d=daysTo(x.end);if(d!==null){if(d<0)b++;else if(d<=180)a++}if(x.st===1||x.st===2)c++}
+  const f=n=>n.toLocaleString('fr-FR');$('#k1').textContent=f(a);$('#k2').textContent=f(b);$('#k3').textContent=f(c);$('#k4').textContent=f(syndics().length)}
+function renderAll(){renderImm();renderSyn();renderSuivi();kpis();
   $('#src').textContent=isDemo?'Données fictives de démonstration (adresses et syndics inventés). Charge le vrai fichier RNIC dans « Importer le RNIC ».':`Données RNIC (Paris, fichier du ${maj||'jour importé'}) : ${data.length.toLocaleString('fr-FR')} copropriétés. Licence Ouverte 2.0, source : Registre national d'immatriculation des copropriétés, data.gouv.fr. Le registre peut être en retard sur la réalité : un mandat « expiré » a parfois été renouvelé sans mise à jour. Avis : lien de recherche Google Maps, aucun avis stocké.`}
 
 function show(v){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
