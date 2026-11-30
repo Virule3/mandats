@@ -88,6 +88,10 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 .sh button:hover{text-decoration:underline}.sh .bar{height:14px;background:var(--soft);border-radius:99px;overflow:hidden}.sh .bar i{display:block;height:100%;border-radius:99px}
 .sh .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:600px){.sh{grid-template-columns:minmax(0,1fr) 5rem}.sh .bar{grid-column:1/-1;grid-row:2}}
+.badge{display:inline-block;min-width:20px;height:20px;line-height:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--navy);color:#fff;font-size:12px;font-weight:800;text-align:center}
+.al{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.al i{width:10px;height:10px;border-radius:50%;margin-top:6px}.al.new b::after{content:" · nouveau";color:var(--navy);font-size:12px}
+.al small{display:block;color:var(--grey);font-size:13px}
 .legend button.btn{border:1px solid var(--line);padding:8px 14px;border-radius:10px;min-height:44px}
 .legend button{font:inherit;font-size:13px;background:none;border:0;color:var(--ink);cursor:pointer;padding:4px 0;min-height:32px;text-align:left}
 #map{height:calc(100vh - 40px);min-height:420px;border-radius:16px;border:1px solid var(--line);z-index:0}
@@ -116,7 +120,7 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 <div class="band" style="padding-bottom:0"><nav role="tablist">
 <button role="tab" id="t-imm" aria-selected="true" data-v="imm">Immeubles</button>
 <button role="tab" id="t-syn" aria-selected="false" data-v="syn">Concurrence</button>
-<button role="tab" id="t-suivi" aria-selected="false" data-v="suivi">Ma liste</button>
+<button role="tab" id="t-suivi" aria-selected="false" data-v="suivi">Ma liste<span class="badge" id="badge" hidden></span></button>
 <button role="tab" id="t-imp" aria-selected="false" data-v="imp">Importer</button>
 </nav></div>
 <main class="band" style="padding-top:0">
@@ -145,7 +149,7 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 </div>
 <p class="count" id="c-syn"></p><div id="l-syn"></div>
 </section>
-<section id="v-suivi" hidden><p class="count" id="c-suivi"></p><div id="l-suivi"></div></section>
+<section id="v-suivi" hidden><div class="panel" id="alerts" hidden></div><p class="count" id="c-suivi"></p><div id="l-suivi"></div></section>
 <section id="v-imp" hidden>
 <div class="panel">
 <p style="margin-top:0"><b>Toute la France est déjà intégrée</b> (choisis le département en haut). Pour tester un autre fichier, télécharge le fichier CSV du RNIC sur data.gouv.fr (« Registre national d'immatriculation des copropriétés »), puis choisis-le ici. Le fichier reste sur ton appareil, rien n'est envoyé.</p>
@@ -195,7 +199,7 @@ async function loadReal(dep){
       const res=await fetch('data/'+encodeURIComponent(dep)+'.json');if(!res.ok)throw new Error('HTTP '+res.status);const j=await res.json();
       data=toData(j);curDep=dep;depNom=j.nom;maj=j.maj;$('#depsel').value=dep;store.set('dep',dep)}
     else{const res=await fetch('paris.json');if(!res.ok)return;const j=await res.json();data=toData(j);maj=j.maj;depNom='Paris';$('#depwrap').hidden=true}
-    isDemo=false;renderAll();fitMap();fitOn(map2);
+    isDemo=false;renderAll();fitMap();fitOn(map2);checkAlerts();
   }catch(e){$('#src').textContent='Impossible de charger les données ('+e.message+'). Recharge la page.'}}
 let follow=new Set(store.get('suivi',[]));
 
@@ -308,10 +312,39 @@ function renderShares(){const sec=$('#sec').value,box=$('#shares');if(!sec){box.
    +top.map(([s,k],i)=>row(s,k,PAL[i],s)).join('')+(autres?row(`Autres syndics pros (${L2.length-10})`,autres,'#9aa5b5'):'')+(ben?row('Syndics bénévoles',ben,'#c9cdd2'):'')+(none?row('Sans syndic déclaré',none,'#e5e2e3'):'')}
 function setSector(k){$('#sec').value=k||'';focus='';$('#focus').value='';renderSyn();renderShares();renderMap2();
   if(k){const pts=data.filter(c=>secKey(c)===k&&c.lat!=null);if(pts.length)map2.fitBounds(pts.map(c=>[c.lat,c.lon]),{padding:[30,30],maxZoom:16})}else fitOn(map2)}
+/* Alertes sur les immeubles suivis : calculées dans l'appli à chaque ouverture, sans serveur */
+let snap=store.get('suiviSnap',{}),alerts=store.get('alertes',[]);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const today0=iso(today);
+function snapOf(c){return{dep:curDep,nom:c.nom||c.adr,adr:c.adr+', '+c.cp,end:c.end?iso(c.end):'',st:c.st,syn:c.syn||(c.ben?'bénévole':'')}}
+const fi=s=>s?fmt(new Date(s+'T00:00')):'?';
+const ST2=['mandat en cours','pas de mandat en cours','mandat expiré sans successeur','mandat expiré, successeur déclaré'];
+function addAlert(id,type,txt,s){const key=id+'|'+type+'|'+txt;if(alerts.some(a=>a.key===key))return;alerts.unshift({key,id,type,txt,nom:s.nom,adr:s.adr,dep:s.dep,date:today0,lu:false})}
+function checkCopro(c){const old=snap[c.id],now=snapOf(c),d=daysTo(c.end);
+  if(old){if(old.syn!==now.syn)addAlert(c.id,'syn',`Changement de syndic : ${old.syn||'aucun'} → ${now.syn||'aucun'}`,now);
+    if(old.end!==now.end)addAlert(c.id,'end',`Date de fin modifiée : ${fi(old.end)} → ${fi(now.end)} (mandat renouvelé ?)`,now);
+    if(old.st!==now.st)addAlert(c.id,'st',`Situation : ${ST2[now.st]||'?'}`,now)}
+  if(d!==null&&d>=0&&d<=7)addAlert(c.id,'j7','Fin de mandat dans 7 jours ou moins ('+fmt(c.end)+')',now);
+  else if(d!==null&&d>7&&d<=30)addAlert(c.id,'j30','Fin de mandat dans moins d\'un mois ('+fmt(c.end)+')',now);
+  else if(d!==null&&d<=90&&d>30)addAlert(c.id,'j90','Fin de mandat dans moins de 3 mois ('+fmt(c.end)+')',now);
+  else if(d!==null&&d<0&&d>=-30)addAlert(c.id,'exp','Mandat expiré le '+fmt(c.end),now);
+  snap[c.id]=now}
+async function checkAlerts(){if(isDemo)return;
+  for(const c of data)if(follow.has(c.id))checkCopro(c);
+  const autres=[...new Set([...follow].map(id=>snap[id]&&snap[id].dep).filter(x=>x&&x!==curDep))];
+  for(const dep of autres){try{const j=await (await fetch('data/'+encodeURIComponent(dep)+'.json')).json();const cs=toData(j),save=curDep;curDep=dep;
+    for(const c of cs)if(follow.has(c.id))checkCopro(c);curDep=save}catch(e){}}
+  alerts=alerts.filter(a=>follow.has(a.id)).slice(0,200);store.set('alertes',alerts);store.set('suiviSnap',snap);renderAlerts()}
+function renderAlerts(){const n=alerts.filter(a=>!a.lu).length;$('#badge').hidden=!n;$('#badge').textContent=n;
+  const box=$('#alerts');if(!alerts.length){box.hidden=false;box.innerHTML='<b>Alertes</b><div class="meta">Aucune alerte pour l\'instant. Tu seras prévenu ici (et par la pastille sur « Ma liste ») quand un immeuble suivi approche de la fin de son mandat, expire, change de syndic ou de date.</div>';return}
+  const col={j7:'var(--red)',exp:'var(--red)',j30:'var(--orange)',j90:'var(--orange)',syn:'var(--navy)',end:'var(--navy)',st:'var(--navy)'};
+  box.hidden=false;box.innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><b style="font-size:17px">Alertes${n?' ('+n+' nouvelle'+(n>1?'s':'')+')':''}</b>${n?'<button class="btn" id="lu" type="button">Tout marquer comme lu</button>':''}</div>`
+   +alerts.slice(0,30).map(a=>`<div class="al ${a.lu?'':'new'}"><i style="background:${col[a.type]||'var(--grey)'}"></i><div><b>${esc(a.nom)}</b> · ${esc(a.txt)}<small>${esc(a.adr)} · ${esc(fi(a.date))}</small></div></div>`).join('')}
 function renderSuivi(){
   const l=data.filter(c=>follow.has(c.id)).sort((a,b)=>(a.end||0)-(b.end||0));
   $('#c-suivi').innerHTML=`<span>${l.length}</span> copropriété${l.length>1?'s':''} suivie${l.length>1?'s':''}`;
-  $('#l-suivi').innerHTML=l.map(row).join('')||'<p class="empty">Ta liste est vide. Appuie sur « Suivre » sur un immeuble pour le garder ici.</p>';
+  const ailleurs=[...follow].filter(id=>!l.some(c=>c.id===id)&&snap[id]).map(id=>snap[id]);
+  $('#l-suivi').innerHTML=(l.map(row).join('')||(ailleurs.length?'':'<p class="empty">Ta liste est vide. Appuie sur « Suivre » sur un immeuble pour le garder ici.</p>'))
+   +(ailleurs.length?`<p class="meta" style="margin-top:14px">Suivis dans d'autres départements : ${ailleurs.map(s=>esc(s.nom)+' ('+esc(s.dep)+')').join(', ')}</p>`:'');
 }
 let role='syndic';
 const TXT={syndic:{h1:'Les copropriétés qui changent bientôt de syndic',sub:"Mandats arrivant à échéance, copros sans syndic et syndics en place, d'après le Registre national des copropriétés.",k:['mandats finissant sous 6 mois','mandats déjà expirés','copros sans syndic déclaré','syndics référencés']},
@@ -335,7 +368,8 @@ $('#sec').addEventListener('change',e=>setSector(e.target.value));
 $('#focus').addEventListener('change',e=>setFocus(e.target.value));
 $('#depsel').addEventListener('change',e=>{focus='';$('#q').value='';$('#sec').value='';loadReal(e.target.value)});$('#zone').addEventListener('change',renderList);
 document.addEventListener('click',e=>{
-  const f=e.target.closest('[data-f]');if(f){const id=f.dataset.f;follow.has(id)?follow.delete(id):follow.add(id);store.set('suivi',[...follow]);renderAll();return}
+  const f=e.target.closest('[data-f]');if(f){const id=f.dataset.f;if(follow.has(id)){follow.delete(id);delete snap[id]}else{follow.add(id);const c=data.find(x=>x.id===id);if(c&&!isDemo){snap[id]=snapOf(c);checkCopro(c);store.set('alertes',alerts)}}store.set('suivi',[...follow]);store.set('suiviSnap',snap);renderAll();renderAlerts();return}
+  if(e.target.closest('#lu')){alerts.forEach(a=>a.lu=true);store.set('alertes',alerts);renderAlerts();return}
   const fb=e.target.closest('[data-focus]');if(fb){setFocus(fb.dataset.focus);return}
   const mb=e.target.closest('[data-map]');if(mb&&map){const m=markers.get(mb.dataset.map);if(m){show('imm');setMode('map');setTimeout(()=>{map.invalidateSize();cluster.zoomToShowLayer(m,()=>m.openPopup())},80)}return}
   const sw=e.target.closest('.switch [data-m]');if(sw){setMode(sw.dataset.m);return}
@@ -380,7 +414,7 @@ $('#file').addEventListener('change',async e=>{
 });
 $('#reset').addEventListener('click',()=>{$('#imp-msg').textContent='Données du département rechargées.';loadReal(curDep)});
 
-initMap();renderAll();show(store.get('tab','imm'));loadReal();
+initMap();renderAll();renderAlerts();show(store.get('tab','imm'));loadReal();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 let deferred=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
