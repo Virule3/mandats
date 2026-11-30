@@ -10,7 +10,7 @@ ns=json.loads(call('GET',BASE+'?per_page=100'))['result']
 nid=next((n['id'] for n in ns if n['title']=='mandats-push'),None)
 if not nid:
   nid=json.loads(call('POST',BASE,json.dumps({'title':'mandats-push'}).encode()))['result']['id'];print('Espace KV créé')
-try: call('GET',f'{BASE}/{nid}/values/vapid')
+try: vap=json.loads(call('GET',f'{BASE}/{nid}/values/vapid'))
 except urllib.error.HTTPError as e:
   if e.code!=404: raise
   from cryptography.hazmat.primitives.asymmetric import ec
@@ -19,7 +19,9 @@ except urllib.error.HTTPError as e:
   b64=lambda b:base64.urlsafe_b64encode(b).rstrip(b'=').decode()
   pub=b64(k.public_key().public_bytes(serialization.Encoding.X962,serialization.PublicFormat.UncompressedPoint))
   priv=b64(k.private_numbers().private_value.to_bytes(32,'big'))
-  call('PUT',f'{BASE}/{nid}/values/vapid',json.dumps({'pub':pub,'priv':priv}).encode(),'text/plain');print('Clés VAPID générées')
+  vap={'pub':pub,'priv':priv}
+  call('PUT',f'{BASE}/{nid}/values/vapid',json.dumps(vap).encode(),'text/plain');print('Clés VAPID générées')
+json.dump(vap,open('vapid.json','w'))  # copie locale pour push.py (jamais publiée)
 open('wrangler.toml','w').write(f'''name = "mandats"
 pages_build_output_dir = "_site"
 compatibility_date = "2026-11-01"

@@ -9,7 +9,7 @@ def call(method,url,data=None):
   req=urllib.request.Request(url,data=data,method=method,headers={'Authorization':'Bearer '+TOK,'Content-Type':'text/plain'})
   with urllib.request.urlopen(req,timeout=60) as r: return r.read()
 val=lambda k: json.loads(call('GET',f'{BASE}/values/{urllib.parse.quote(k,safe="")}'))
-vapid=val('vapid')
+vapid=json.load(open('vapid.json'))
 keys=[k['name'] for k in json.loads(call('GET',f'{BASE}/keys?prefix=user:&limit=1000'))['result']]
 today=datetime.date.today();deps={}
 def copro(dep,id):
