@@ -52,5 +52,13 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
+          pip install --quiet pywebpush cryptography
+          python scripts/cf_kv.py || echo "::warning::Notifications non configurées (permission Workers KV Storage manquante sur la clé Cloudflare ?)"
           npx --yes wrangler@4 pages project create mandats --production-branch=main || true
           npx --yes wrangler@4 pages deploy _site --project-name=mandats --branch=main --commit-dirty=true
+      - name: Envoyer les notifications push
+        if: env.KV_NAMESPACE_ID != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python scripts/push.py _site

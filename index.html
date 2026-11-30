@@ -149,7 +149,7 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 </div>
 <p class="count" id="c-syn"></p><div id="l-syn"></div>
 </section>
-<section id="v-suivi" hidden><div class="panel" id="alerts" hidden></div><p class="count" id="c-suivi"></p><div id="l-suivi"></div></section>
+<section id="v-suivi" hidden><div class="panel" id="pushbox"></div><div class="panel" id="alerts" hidden></div><p class="count" id="c-suivi"></p><div id="l-suivi"></div></section>
 <section id="v-imp" hidden>
 <div class="panel">
 <p style="margin-top:0"><b>Toute la France est déjà intégrée</b> (choisis le département en haut). Pour tester un autre fichier, télécharge le fichier CSV du RNIC sur data.gouv.fr (« Registre national d'immatriculation des copropriétés »), puis choisis-le ici. Le fichier reste sur ton appareil, rien n'est envoyé.</p>
@@ -199,7 +199,7 @@ async function loadReal(dep){
       const res=await fetch('data/'+encodeURIComponent(dep)+'.json');if(!res.ok)throw new Error('HTTP '+res.status);const j=await res.json();
       data=toData(j);curDep=dep;depNom=j.nom;maj=j.maj;$('#depsel').value=dep;store.set('dep',dep)}
     else{const res=await fetch('paris.json');if(!res.ok)return;const j=await res.json();data=toData(j);maj=j.maj;depNom='Paris';$('#depwrap').hidden=true}
-    isDemo=false;renderAll();fitMap();fitOn(map2);checkAlerts();
+    isDemo=false;renderAll();fitMap();fitOn(map2);checkAlerts();if(!serverOk)syncFollows();
   }catch(e){$('#src').textContent='Impossible de charger les données ('+e.message+'). Recharge la page.'}}
 let follow=new Set(store.get('suivi',[]));
 
@@ -339,6 +339,34 @@ function renderAlerts(){const n=alerts.filter(a=>!a.lu).length;$('#badge').hidde
   const col={j7:'var(--red)',exp:'var(--red)',j30:'var(--orange)',j90:'var(--orange)',syn:'var(--navy)',end:'var(--navy)',st:'var(--navy)'};
   box.hidden=false;box.innerHTML=`<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><b style="font-size:17px">Alertes${n?' ('+n+' nouvelle'+(n>1?'s':'')+')':''}</b>${n?'<button class="btn" id="lu" type="button">Tout marquer comme lu</button>':''}</div>`
    +alerts.slice(0,30).map(a=>`<div class="al ${a.lu?'':'new'}"><i style="background:${col[a.type]||'var(--grey)'}"></i><div><b>${esc(a.nom)}</b> · ${esc(a.txt)}<small>${esc(a.adr)} · ${esc(fi(a.date))}</small></div></div>`).join('')}
+/* Synchronisation des suivis avec le serveur (par email pro) et notifications push */
+let serverOk=false,putT=null;
+function followList(){return [...follow].map(id=>{const s=snap[id]||{};const c=data.find(x=>x.id===id);return{id,dep:s.dep||(c?curDep:''),nom:s.nom||(c?(c.nom||c.adr):''),adr:s.adr||''}})}
+function pushFollows(){if(!serverOk)return;clearTimeout(putT);putT=setTimeout(()=>fetch('api/suivi',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({follows:followList()})}).catch(()=>{}),600)}
+async function syncFollows(){try{const r=await fetch('api/suivi',{credentials:'same-origin'});if(!r.ok)return;const j=await r.json();serverOk=true;
+  let changed=false;for(const f of j.follows||[]){if(!follow.has(f.id)){follow.add(f.id);changed=true}if(!snap[f.id]&&f.dep)snap[f.id]={dep:f.dep,nom:f.nom,adr:f.adr}}
+  store.set('suivi',[...follow]);store.set('suiviSnap',snap);if(changed){renderSuivi();checkAlerts()}pushFollows()}catch(e){}renderPush()}
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function currentSub(){try{const reg=await navigator.serviceWorker.ready;return await reg.pushManager.getSubscription()}catch(e){return null}}
+async function renderPush(){const box=$('#pushbox');
+  const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone,iosD=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const can='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+  let html='<b>Notifications push</b>';
+  if(iosD&&!sa)html+='<div class="meta">Sur iPhone et iPad, installe d\'abord l\'appli sur l\'écran d\'accueil (Partager, puis « Sur l\'écran d\'accueil »), puis ouvre-la depuis son icône pour activer les notifications.</div>';
+  else if(!can)html+='<div class="meta">Ce navigateur ne gère pas les notifications push. Essaie Chrome, Edge ou Safari récent.</div>';
+  else if(!serverOk)html+='<div class="meta">Service de notifications indisponible pour le moment.</div>';
+  else{const sub=await currentSub();
+    if(sub&&Notification.permission==='granted')html+='<div class="meta">Activées sur cet appareil ✓. Tu reçois chaque matin les alertes de tes immeubles suivis (fin de mandat proche, expiration, changement de syndic ou de date).</div><button class="btn" id="pushOff" type="button" style="margin-top:8px">Désactiver sur cet appareil</button>';
+    else if(Notification.permission==='denied')html+='<div class="meta">Les notifications sont bloquées pour ce site. Autorise-les dans les réglages du navigateur ou du téléphone, puis recharge.</div>';
+    else html+='<div class="meta">Reçois une notification chaque matin quand un immeuble suivi approche de la fin de son mandat, expire, ou change de syndic.</div><button class="btn red" id="pushOn" type="button" style="margin-top:8px">Activer les notifications</button>'}
+  box.innerHTML=html}
+async function pushOn(){try{const perm=await Notification.requestPermission();if(perm!=='granted'){renderPush();return}
+  const reg=await navigator.serviceWorker.ready;const v=await (await fetch('api/vapid')).json();if(!v.pub)throw new Error('clé indisponible');
+  const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(v.pub)});
+  const r=await fetch('api/subscribe',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON()})});if(!r.ok)throw new Error('HTTP '+r.status);
+  pushFollows();reg.showNotification('Notifications activées',{body:'Tu seras prévenu chaque matin pour tes immeubles suivis.',icon:'icons/icon-192.png'});
+}catch(e){$('#pushbox').insertAdjacentHTML('beforeend','<div class="meta" style="color:var(--red)">Activation impossible : '+esc(e.message)+'</div>');return}renderPush()}
+async function pushOff(){const sub=await currentSub();if(sub){await fetch('api/subscribe',{method:'DELETE',headers:{'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON()})}).catch(()=>{});await sub.unsubscribe().catch(()=>{})}renderPush()}
 function renderSuivi(){
   const l=data.filter(c=>follow.has(c.id)).sort((a,b)=>(a.end||0)-(b.end||0));
   $('#c-suivi').innerHTML=`<span>${l.length}</span> copropriété${l.length>1?'s':''} suivie${l.length>1?'s':''}`;
@@ -368,7 +396,9 @@ $('#sec').addEventListener('change',e=>setSector(e.target.value));
 $('#focus').addEventListener('change',e=>setFocus(e.target.value));
 $('#depsel').addEventListener('change',e=>{focus='';$('#q').value='';$('#sec').value='';loadReal(e.target.value)});$('#zone').addEventListener('change',renderList);
 document.addEventListener('click',e=>{
-  const f=e.target.closest('[data-f]');if(f){const id=f.dataset.f;if(follow.has(id)){follow.delete(id);delete snap[id]}else{follow.add(id);const c=data.find(x=>x.id===id);if(c&&!isDemo){snap[id]=snapOf(c);checkCopro(c);store.set('alertes',alerts)}}store.set('suivi',[...follow]);store.set('suiviSnap',snap);renderAll();renderAlerts();return}
+  const f=e.target.closest('[data-f]');if(f){const id=f.dataset.f;if(follow.has(id)){follow.delete(id);delete snap[id]}else{follow.add(id);const c=data.find(x=>x.id===id);if(c&&!isDemo){snap[id]=snapOf(c);checkCopro(c);store.set('alertes',alerts)}}store.set('suivi',[...follow]);store.set('suiviSnap',snap);renderAll();renderAlerts();pushFollows();return}
+  if(e.target.closest('#pushOn')){pushOn();return}
+  if(e.target.closest('#pushOff')){pushOff();return}
   if(e.target.closest('#lu')){alerts.forEach(a=>a.lu=true);store.set('alertes',alerts);renderAlerts();return}
   const fb=e.target.closest('[data-focus]');if(fb){setFocus(fb.dataset.focus);return}
   const mb=e.target.closest('[data-map]');if(mb&&map){const m=markers.get(mb.dataset.map);if(m){show('imm');setMode('map');setTimeout(()=>{map.invalidateSize();cluster.zoomToShowLayer(m,()=>m.openPopup())},80)}return}
@@ -414,7 +444,7 @@ $('#file').addEventListener('change',async e=>{
 });
 $('#reset').addEventListener('click',()=>{$('#imp-msg').textContent='Données du département rechargées.';loadReal(curDep)});
 
-initMap();renderAll();renderAlerts();show(store.get('tab','imm'));loadReal();
+initMap();renderAll();renderAlerts();renderPush();show(store.get('tab','imm'));loadReal();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 let deferred=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
