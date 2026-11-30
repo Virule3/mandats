@@ -82,6 +82,12 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 .listcol{max-height:calc(100vh - 40px);overflow-y:auto;padding-right:4px}
 .mapcol{position:sticky;top:12px}
 #map2{height:min(65vh,620px);min-height:380px;border-radius:14px;border:1px solid var(--line);z-index:0}
+.m2sel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;flex:1 1 520px;max-width:620px}
+.sh{display:grid;grid-template-columns:minmax(0,15rem) minmax(0,1fr) 5.5rem;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.sh button{font:inherit;background:none;border:0;padding:0;text-align:left;color:var(--ink);cursor:pointer;min-height:32px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh button:hover{text-decoration:underline}.sh .bar{height:14px;background:var(--soft);border-radius:99px;overflow:hidden}.sh .bar i{display:block;height:100%;border-radius:99px}
+.sh .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){.sh{grid-template-columns:minmax(0,1fr) 5rem}.sh .bar{grid-column:1/-1;grid-row:2}}
 .legend button.btn{border:1px solid var(--line);padding:8px 14px;border-radius:10px;min-height:44px}
 .legend button{font:inherit;font-size:13px;background:none;border:0;color:var(--ink);cursor:pointer;padding:4px 0;min-height:32px;text-align:left}
 #map{height:calc(100vh - 40px);min-height:420px;border-radius:16px;border:1px solid var(--line);z-index:0}
@@ -131,10 +137,10 @@ pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px;border-ra
 </section>
 <section id="v-syn" hidden>
 <div class="panel" style="margin-top:16px"><div class="maptools" style="justify-content:space-between"><div><b style="color:var(--ink)" id="m2title">Syndic leader dans chaque secteur</b><div class="meta" id="m2sub">Taille du rond : nombre de copros gérées par des pros. Couleur : le syndic qui en gère le plus.</div></div>
-<div style="min-width:min(100%,280px)"><label for="focus">Afficher sur la carte</label><select id="focus"><option value="">Leaders par secteur</option></select></div></div>
+<div class="m2sel"><div><label for="sec">Arrondissement ou commune</label><select id="sec"><option value="">Tout le département</option></select></div><div><label for="focus">Syndic à afficher</label><select id="focus"><option value="">Leaders par secteur</option></select></div></div></div>
 <div id="map2" role="region" aria-label="Carte des syndics par secteur"></div><div class="legend" id="leg2" style="margin-top:10px"></div></div>
-<div class="filters"><div><label for="qa">Secteur (code postal ou ville)</label><input id="qa" placeholder="ex. 75011 ou Boulogne"></div>
-<div><label for="qs">Nom du syndic</label><input id="qs" placeholder="ex. Cabinet"></div>
+<div class="panel" id="shares" hidden></div>
+<div class="filters"><div><label for="qs">Nom du syndic</label><input id="qs" placeholder="ex. Cabinet"></div>
 <div><label for="sz">Taille du syndic</label><select id="sz"><option value="0">Toutes</option><option value="1">Petit (moins de 50 copros)</option><option value="2">Moyen (50 à 300)</option><option value="3">Grand (plus de 300)</option></select></div>
 </div>
 <p class="count" id="c-syn"></p><div id="l-syn"></div>
@@ -239,10 +245,8 @@ function syndics(){
   return [...m.values()].sort((a,b)=>b.n-a.n);
 }
 const nrm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[-']/g,' ');
-function areaTest(){const raw=$('#qa').value.trim();if(!raw)return null;const dg=raw.replace(/\D/g,'');
-  if(/^\d{5}$/.test(raw))return c=>c.cp===raw;
-  if(curDep==='75'&&dg&&dg.length<=2&&/^\d+$/.test(raw)){const cp='750'+dg.padStart(2,'0');return c=>c.cp===cp}
-  const t=nrm(raw);return c=>nrm(c.ville).includes(t)||c.cp.startsWith(raw)}
+const secKey=c=>nrm(c.ville||c.cp).replace(/\s+/g,' ').trim();
+function areaTest(){const v=$('#sec').value;if(!v)return null;return c=>secKey(c)===v}
 function renderSyn(){
   const q=$('#qs').value.trim().toLowerCase(),at=areaTest(),sz=+$('#sz').value;
   const loc=new Map();if(at)for(const c of data)if(c.syn&&at(c))loc.set(c.syn,(loc.get(c.syn)||0)+1);
@@ -259,7 +263,7 @@ function renderSyn(){
 }
 let map2=null,secLayer=null,focus='';
 const PAL=['#7b1e34','#3a7bd5','#e4572e','#17a398','#f2a541','#8e44ad','#c2185b','#3b8b5a','#5c6bc0','#8d6e63'];
-function sectors(){const m=new Map();for(const c of data){if(c.lat==null)continue;const k=nrm(c.ville||c.cp).replace(/\s+/g,' ').trim();let s=m.get(k);if(!s){s={nom:c.ville||c.cp,n:0,la:0,lo:0,pros:0,syn:new Map()};m.set(k,s)}
+function sectors(){const m=new Map();for(const c of data){if(c.lat==null)continue;const k=secKey(c);let s=m.get(k);if(!s){s={key:k,nom:c.ville||c.cp,n:0,la:0,lo:0,pros:0,syn:new Map()};m.set(k,s)}
   s.n++;s.la+=c.lat;s.lo+=c.lon;if(c.syn){s.pros++;s.syn.set(c.syn,(s.syn.get(c.syn)||0)+1)}}
   return [...m.values()].map(s=>({...s,lat:s.la/s.n,lon:s.lo/s.n,top:[...s.syn.entries()].sort((a,b)=>b[1]-a[1])}))}
 const pct=(a,b)=>b?Math.round(100*a/b)+' %':'0 %';
@@ -270,12 +274,18 @@ function fitOn(m){if(!m)return;const pts=data.filter(c=>c.lat!=null&&Math.abs(c.
   const [a1,a2]=q(la),[o1,o2]=q(lo);m.invalidateSize();m.fitBounds([[a1,o1],[a2,o2]],{padding:[20,20]})}
 function fillFocus(){const S=syndics().slice(0,150);$('#focus').innerHTML='<option value="">Leaders par secteur</option>'+S.map(o=>`<option value="${esc(o.nom)}">${esc(o.nom)} (${o.n})</option>`).join('');
   if(focus&&!S.some(o=>o.nom===focus)){const o=document.createElement('option');o.value=focus;o.textContent=focus;$('#focus').append(o)}$('#focus').value=focus}
-function renderMap2(){if(!map2)return;secLayer.clearLayers();const secs=sectors();
+function renderMap2(){if(!map2)return;secLayer.clearLayers();const secs=sectors();const sec=$('#sec').value;
+  if(sec&&!focus){const pts=data.filter(c=>secKey(c)===sec&&c.lat!=null),loc=new Map();for(const c of pts)if(c.syn)loc.set(c.syn,(loc.get(c.syn)||0)+1);
+    const top=[...loc.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10).map(e=>e[0]),col=c=>{if(!c.syn)return c.ben?'#c9cdd2':'#ffffff';const i=top.indexOf(c.syn);return i<0?'#9aa5b5':PAL[i]};
+    const nom=(secs.find(s=>s.key===sec)||{}).nom||sec;$('#m2title').textContent='Immeubles de '+nom+' par syndic';$('#m2sub').textContent='Chaque point est une copropriété, colorée selon son syndic. Clique sur un point pour le détail.';
+    for(const c of pts)L.circleMarker([c.lat,c.lon],{radius:4.5,color:'#4b5056',weight:.8,fillColor:col(c),fillOpacity:.9}).bindPopup(()=>popup(c)).addTo(secLayer);
+    $('#leg2').innerHTML=top.map((n,i)=>`<button data-focus="${esc(n)}"><i style="background:${PAL[i]}"></i>${esc(n)}</button>`).join('')+'<span><i style="background:#9aa5b5"></i>Autres pros</span><span><i style="background:#c9cdd2"></i>Bénévole</span><span><i style="background:#fff;border:1px solid #4b5056"></i>Sans syndic</span>';
+    return}
   if(!focus){const top=syndics().slice(0,10).map(o=>o.nom),col=n=>{const i=top.indexOf(n);return i<0?'#9aa5b5':PAL[i]};
     $('#m2title').textContent='Syndic leader dans chaque secteur';$('#m2sub').textContent='Taille du rond : nombre de copros gérées par des pros. Couleur : le syndic qui en gère le plus. Clique sur un rond pour le détail.';
     for(const s of secs){if(!s.pros)continue;const [ln]=s.top[0];
       L.circleMarker([s.lat,s.lon],{radius:Math.min(34,4+Math.sqrt(s.pros)*0.9),color:'#fff',weight:1.5,fillColor:col(ln),fillOpacity:.8})
-       .bindPopup(`<b>${esc(s.nom)}</b><br>${s.pros} copros gérées par des pros (${s.n} au total)<br><br>`+s.top.slice(0,5).map(([n,k],i)=>`${i+1}. ${esc(n)} : <b>${k}</b> (${pct(k,s.pros)})`).join('<br>')).addTo(secLayer)}
+       .bindTooltip(`${esc(s.nom)} : ${esc(ln)}`).on('click',()=>setSector(s.key)).addTo(secLayer)}
     $('#leg2').innerHTML=top.map((n,i)=>`<button data-focus="${esc(n)}"><i style="background:${PAL[i]}"></i>${esc(n)}</button>`).join('')+'<span><i style="background:#9aa5b5"></i>Autres syndics</span>';
   }else{
     $('#m2title').textContent=focus;let tot=0,secN=0;
@@ -285,8 +295,19 @@ function renderMap2(){if(!map2)return;secLayer.clearLayers();const secs=sectors(
     for(const c of data){if(c.syn===focus&&c.lat!=null)L.circleMarker([c.lat,c.lon],{radius:2.5,stroke:false,fillColor:'#d64545',fillOpacity:.8}).bindPopup(()=>popup(c)).addTo(secLayer)}
     $('#m2sub').textContent=`${tot} copropriétés dans ${secN} secteur${secN>1?'s':''}. Rond plus foncé = part de marché plus forte. Points rouges : ses immeubles.`;
     $('#leg2').innerHTML='<button data-focus="" class="btn">Retour aux leaders par secteur</button>'}}
-function setFocus(n){focus=n||'';$('#focus').value=focus;renderMap2();if(focus){const pts=data.filter(c=>c.syn===focus&&c.lat!=null);if(pts.length){map2.fitBounds(pts.map(c=>[c.lat,c.lon]),{padding:[30,30],maxZoom:15})}}else fitOn(map2);
+function setFocus(n){focus=n||'';$('#focus').value=focus;renderMap2();if(focus){const pts=data.filter(c=>c.syn===focus&&c.lat!=null);if(pts.length){map2.fitBounds(pts.map(c=>[c.lat,c.lon]),{padding:[30,30],maxZoom:15})}}else if($('#sec').value){const pts=data.filter(c=>secKey(c)===$('#sec').value&&c.lat!=null);if(pts.length)map2.fitBounds(pts.map(c=>[c.lat,c.lon]),{padding:[30,30],maxZoom:16})}else fitOn(map2);
   $('#v-syn').scrollIntoView({behavior:'smooth',block:'start'})}
+function fillSectors(){const S=sectors().sort((a,b)=>a.nom.localeCompare(b.nom,'fr',{numeric:true}));const v=$('#sec').value;
+  $('#sec').innerHTML='<option value="">Tout le département</option>'+S.map(s=>`<option value="${esc(s.key)}">${esc(s.nom)} (${s.n})</option>`).join('');$('#sec').value=S.some(s=>s.key===v)?v:''}
+function renderShares(){const sec=$('#sec').value,box=$('#shares');if(!sec){box.hidden=true;return}
+  const cs=data.filter(c=>secKey(c)===sec),n=cs.length,loc=new Map();let ben=0,none=0;
+  for(const c of cs){if(c.syn)loc.set(c.syn,(loc.get(c.syn)||0)+1);else if(c.ben)ben++;else none++}
+  const L2=[...loc.entries()].sort((a,b)=>b[1]-a[1]),top=L2.slice(0,10),autres=L2.slice(10).reduce((s,e)=>s+e[1],0),pros=n-ben-none;
+  const row=(lab,k,color,f)=>`<div class="sh">${f?`<button data-focus="${esc(f)}" title="${esc(lab)}">${esc(lab)}</button>`:`<span>${esc(lab)}</span>`}<div class="bar"><i style="width:${n?(100*k/n).toFixed(1):0}%;background:${color}"></i></div><span class="v">${k} · ${pct(k,n)}</span></div>`;
+  box.hidden=false;box.innerHTML=`<b style="font-size:17px">Parts de marché : ${esc(cs[0]?cs[0].ville:sec)}</b><div class="meta" style="margin-bottom:8px">${n.toLocaleString('fr-FR')} copropriétés, dont ${pros.toLocaleString('fr-FR')} gérées par ${L2.length} syndics pros. Clique sur un syndic pour voir ses immeubles.</div>`
+   +top.map(([s,k],i)=>row(s,k,PAL[i],s)).join('')+(autres?row(`Autres syndics pros (${L2.length-10})`,autres,'#9aa5b5'):'')+(ben?row('Syndics bénévoles',ben,'#c9cdd2'):'')+(none?row('Sans syndic déclaré',none,'#e5e2e3'):'')}
+function setSector(k){$('#sec').value=k||'';focus='';$('#focus').value='';renderSyn();renderShares();renderMap2();
+  if(k){const pts=data.filter(c=>secKey(c)===k&&c.lat!=null);if(pts.length)map2.fitBounds(pts.map(c=>[c.lat,c.lon]),{padding:[30,30],maxZoom:16})}else fitOn(map2)}
 function renderSuivi(){
   const l=data.filter(c=>follow.has(c.id)).sort((a,b)=>(a.end||0)-(b.end||0));
   $('#c-suivi').innerHTML=`<span>${l.length}</span> copropriété${l.length>1?'s':''} suivie${l.length>1?'s':''}`;
@@ -301,7 +322,7 @@ function kpis(){const f=n=>Math.round(n).toLocaleString('fr-FR'),t=TXT[role||'sy
   const S=syndics();
   if(false){const pros=S.filter(o=>o.type==='professionnel'||!o.type);$('#k1').textContent=f(pros.length);$('#k2').textContent=f(data.length);$('#k3').textContent=f(c);$('#k4').textContent=f(S.reduce((s,o)=>s+o.n,0)/Math.max(1,S.length))}
   else{$('#k1').textContent=f(a);$('#k2').textContent=f(b);$('#k3').textContent=f(c);$('#k4').textContent=f(S.length)}}
-function renderAll(){renderImm();renderSyn();renderSuivi();kpis();fillFocus();renderMap2();
+function renderAll(){fillSectors();renderImm();renderSyn();renderSuivi();kpis();fillFocus();renderShares();renderMap2();
   $('#src').textContent=isDemo?'Données fictives de démonstration (adresses et syndics inventés). Charge le vrai fichier RNIC dans « Importer le RNIC ».':`Données RNIC (${depNom}, mises à jour le ${maj||'jour importé'}) : ${data.length.toLocaleString('fr-FR')} copropriétés. Licence Ouverte 2.0, source : Registre national d'immatriculation des copropriétés, data.gouv.fr. Le registre peut être en retard sur la réalité : un mandat « expiré » a parfois été renouvelé sans mise à jour. Avis : lien de recherche Google Maps, aucun avis stocké.`}
 
 function setMode(m){$('#split').dataset.m=m;document.querySelectorAll('.switch [data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===m));if(map)setTimeout(()=>map.invalidateSize(),50)}
@@ -309,9 +330,10 @@ function show(v){document.querySelectorAll('nav button').forEach(b=>b.setAttribu
   ['imm','syn','suivi','imp'].forEach(x=>$('#v-'+x).hidden=x!==v);store.set('tab',v);if(v==='imm'&&map)setTimeout(()=>map.invalidateSize(),50);if(v==='syn'){const first=!map2;initMap2();if(first){renderMap2();fitOn(map2)}else setTimeout(()=>map2.invalidateSize(),50)}}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 ['#q','#st','#win','#minlots','#sort'].forEach(s=>$(s).addEventListener('input',renderImm));
-['#qs','#qa','#sz'].forEach(s=>$(s).addEventListener('input',renderSyn));
+['#qs','#sz'].forEach(s=>$(s).addEventListener('input',renderSyn));
+$('#sec').addEventListener('change',e=>setSector(e.target.value));
 $('#focus').addEventListener('change',e=>setFocus(e.target.value));
-$('#depsel').addEventListener('change',e=>{focus='';$('#q').value='';$('#qa').value='';loadReal(e.target.value)});$('#zone').addEventListener('change',renderList);
+$('#depsel').addEventListener('change',e=>{focus='';$('#q').value='';$('#sec').value='';loadReal(e.target.value)});$('#zone').addEventListener('change',renderList);
 document.addEventListener('click',e=>{
   const f=e.target.closest('[data-f]');if(f){const id=f.dataset.f;follow.has(id)?follow.delete(id):follow.add(id);store.set('suivi',[...follow]);renderAll();return}
   const fb=e.target.closest('[data-focus]');if(fb){setFocus(fb.dataset.focus);return}
