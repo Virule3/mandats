@@ -1,0 +1,22 @@
+name: Mise à jour quotidienne RNIC
+on:
+  schedule:
+    - cron: '0 5 * * *'   # tous les jours à 6 h (heure de Paris en hiver)
+  workflow_dispatch:       # bouton "Run workflow" pour lancer à la main
+permissions:
+  contents: write
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python scripts/fetch.py
+      - run: python scripts/build.py rnic.csv paris.json 75
+      - run: |
+          git config user.name "maj-auto"
+          git config user.email "actions@users.noreply.github.com"
+          git add paris.json
+          git diff --cached --quiet || git commit -m "Données RNIC du $(date +%F)"
+          git push

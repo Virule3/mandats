@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mandats à reprendre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: outil de prospection net et sérieux, comme un tableau de gare
+   IDEA: le tableau des départs, chaque mandat qui arrive à échéance est un train qui part
+   PICTURE: la liste elle-même, avec un grand compte à rebours en jours en colonne gauche
+   COLOUR and TYPE: blanc, noir, rouge signal #e4002b, un gris ; Archivo large et grasse
+   LAYOUT: bord gauche strict, gros chiffres suspendus, filet noir épais en haut */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--grey:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#e2e2e2,#2a2a2a);--soft:light-dark(#f4f4f4,#1a1a1a);--red:#e4002b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header.band{border-top:10px solid var(--ink);padding-bottom:8px}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0 0 6px;font-stretch:112%;font-weight:800;text-wrap:balance}
+.sub{color:var(--grey);margin:0;max-width:62ch}
+nav{display:flex;flex-wrap:wrap;gap:0;border-bottom:3px solid var(--ink);margin-top:18px}
+nav button{font:inherit;font-weight:700;background:none;border:0;color:var(--grey);padding:12px 16px;min-height:44px;cursor:pointer;border-bottom:4px solid transparent;margin-bottom:-3px}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:18px 0}
+label{display:block;font-size:13px;color:var(--grey);font-weight:600}
+input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;margin-top:4px;border:2px solid var(--ink);border-radius:0;background:var(--bg);color:var(--ink)}
+.count{font-weight:700;margin:4px 0 10px}.count span{color:var(--red)}
+.row{display:grid;grid-template-columns:7.5rem minmax(0,1fr) auto;gap:16px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.days{font-stretch:125%;font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.days small{display:block;font-size:13px;font-stretch:100%;font-weight:600;color:var(--grey);margin-top:4px}
+.late .days,.soon .days{color:var(--red)}
+.name{font-weight:700;font-size:17px}.meta{color:var(--grey);font-size:14px}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;background:var(--soft);margin:6px 6px 0 0;white-space:nowrap}
+.late .tag.st{background:var(--red);color:#fff}
+.btn{font:inherit;font-weight:700;font-size:14px;min-height:44px;padding:8px 14px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
+.btn.on{background:var(--ink);color:var(--bg)}.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.linkish{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;min-height:0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.empty{padding:40px 0;color:var(--grey)}
+.note{font-size:13px;color:var(--grey);margin-top:20px}
+.panel{background:var(--soft);padding:16px;margin:16px 0}
+.prog{height:8px;background:var(--line);margin-top:10px}.prog i{display:block;height:100%;width:0;background:var(--red)}
+pre{overflow-x:auto;font-size:13px;background:var(--soft);padding:10px}
+[hidden]{display:none!important}
+@media(max-width:600px){.row{grid-template-columns:5.5rem minmax(0,1fr)}.acts{grid-column:1/-1;justify-content:flex-start}}
+@media(prefers-reduced-motion:no-preference){.row{animation:in .35s ease both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style></head><body>
+<header class="band">
+<h1>Mandats de syndic à reprendre</h1>
+<p class="sub">Les copropriétés dont le mandat se termine bientôt, et les syndics qui les gèrent. Source prévue : Registre national des copropriétés (RNIC).</p>
+<nav role="tablist">
+<button role="tab" id="t-imm" aria-selected="true" data-v="imm">Immeubles</button>
+<button role="tab" id="t-syn" aria-selected="false" data-v="syn">Syndics</button>
+<button role="tab" id="t-suivi" aria-selected="false" data-v="suivi">Ma liste</button>
+<button role="tab" id="t-imp" aria-selected="false" data-v="imp">Importer le RNIC</button>
+</nav>
+</header>
+<main class="band" style="padding-top:0">
+<section id="v-imm">
+<div class="filters">
+<div><label for="q">Ville, code postal ou adresse</label><input id="q" placeholder="ex. 75017 ou Paris 11"></div>
+<div><label for="win">Fin de mandat</label><select id="win"><option value="0">Déjà expiré</option><option value="90">Dans les 3 mois</option><option value="180" selected>Dans les 6 mois</option><option value="365">Dans les 12 mois</option><option value="9999">Toutes</option></select></div>
+<div><label for="minlots">Lots minimum</label><input id="minlots" type="number" min="0" inputmode="numeric" placeholder="0"></div>
+<div><label for="st">Situation</label><select id="st"><option value="all">Toutes</option><option value="en">Mandat en cours</option><option value="sans">Sans syndic déclaré</option></select></div>
+<div><label for="sort">Trier par</label><select id="sort"><option value="date">Date de fin</option><option value="lots">Nombre de lots</option></select></div>
+</div>
+<p class="count" id="c-imm"></p><div id="l-imm"></div>
+</section>
+<section id="v-syn" hidden>
+<div class="filters"><div><label for="qs">Nom du syndic ou ville</label><input id="qs" placeholder="ex. Cabinet, Paris 15"></div></div>
+<p class="count" id="c-syn"></p><div id="l-syn"></div>
+</section>
+<section id="v-suivi" hidden><p class="count" id="c-suivi"></p><div id="l-suivi"></div></section>
+<section id="v-imp" hidden>
+<div class="panel">
+<p style="margin-top:0"><b>Les données de Paris sont déjà intégrées.</b> Pour un autre département, télécharge le fichier CSV du RNIC sur data.gouv.fr (« Registre national d'immatriculation des copropriétés »), puis choisis-le ici. Le fichier reste sur ton appareil, rien n'est envoyé.</p>
+<div class="filters"><div><label for="dep">Garder le département</label><input id="dep" value="75" inputmode="numeric"></div>
+<div><label for="file">Fichier CSV</label><input id="file" type="file" accept=".csv,text/csv"></div></div>
+<div class="prog"><i id="bar"></i></div><p id="imp-msg" class="meta"></p><pre id="imp-map" hidden></pre>
+<button class="btn" id="reset" type="button">Revenir aux données de Paris</button>
+</div>
+</section>
+<p class="note" id="src"></p>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5,today=new Date();today.setHours(0,0,0,0);
+const fmt=d=>d?d.toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'inconnue';
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+
+/* Données de démonstration fictives (noms inventés) */
+function demo(){
+  let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647,pick=a=>a[Math.floor(r()*a.length)];
+  const syn=['Cabinet Exemple Batignolles','Gestion Démo Bastille','Syndic Fictif Montparnasse','Immo Test Nation','Régie Exemple Ternes','Copro Démo Belleville','Cabinet Fictif Auteuil','Gérance Test Marais'];
+  const sir=syn.map((_,i)=>'9'+String(10000000000000+i*7919137).slice(1,14));
+  const rues=['rue des Lilas','avenue de la Gare','rue du Moulin','boulevard des Tilleuls','rue Victor-Exemple','passage des Ateliers','rue de la Fontaine','rue des Peupliers','avenue du Parc','rue Saint-Démo'];
+  const out=[];
+  for(let i=0;i<90;i++){
+    const ar=1+Math.floor(r()*20),cp='750'+String(ar).padStart(2,'0'),si=Math.floor(r()*syn.length);
+    const end=new Date(today.getTime()+Math.round((r()*560-60))*DAY);
+    const adr=(1+Math.floor(r()*120))+' '+pick(rues);
+    out.push({id:'DEMO'+(1000+i),nom:'Résidence '+adr.split(' ').slice(-1)[0]+' '+(i+1),adr,cp,ville:'Paris '+ar+(ar==1?'er':'e'),end,lots:Math.round(4+r()**2*180),syn:syn[si],siret:sir[si]});
+  }
+  return out;
+}
+let data=demo(),isDemo=true,maj='';
+const ST=['Mandat en cours','Pas de mandat en cours','Mandat expiré, pas de successeur','Mandat expiré, successeur déclaré'];
+async function loadReal(){try{const res=await fetch('paris.json');if(!res.ok)return;const j=await res.json();
+  data=j.copros.map(r=>{const s=j.syndics[r[7]]||[];return{id:r[0],nom:r[1],adr:r[2],cp:r[3],ville:r[4],end:r[5]?new Date(r[5]+'T00:00'):null,lots:r[6],syn:s[0]||'',siret:s[1]||'',type:s[2]||'',st:r[8]}});
+  isDemo=false;maj=j.maj;renderAll()}catch(e){}}
+let follow=new Set(store.get('suivi',[]));
+
+const daysTo=d=>d?Math.round((d-today)/DAY):null;
+const gmaps=(n,v)=>'https://www.google.com/maps/search/'+encodeURIComponent(n+' '+v);
+function row(c){
+  const d=daysTo(c.end),cls=d===null?'':d<0?'late':d<=90?'soon':'';
+  const big=d===null?'?':d<0?'+'+(-d):d, lab=d===null?'date inconnue':d<0?'jours de retard':'jours restants';
+  const on=follow.has(c.id);
+  return `<article class="row ${cls}"><div class="days">${esc(big)}<small>${lab}</small></div>
+  <div><div class="name">${esc(c.nom||'Copropriété '+c.id)}</div>
+  <div class="meta">${esc(c.adr)}, ${esc(c.cp)} ${esc(c.ville)}</div>
+  <span class="tag st">${d!==null&&d<0?'Expiré le':'Fin le'} ${esc(fmt(c.end))}</span><span class="tag">${esc(c.lots||'?')} lots</span>${c.st?`<span class="tag">${esc(ST[c.st])}</span>`:''}
+  <div class="meta" style="margin-top:6px">Syndic actuel : <button class="linkish" data-syn="${esc(c.syn)}">${esc(c.syn||'Aucun syndic déclaré')}</button></div></div>
+  <div class="acts"><button class="btn ${on?'on':''}" data-f="${esc(c.id)}" aria-pressed="${on}">${on?'Suivi':'Suivre'}</button></div></article>`;
+}
+function renderImm(){
+  const q=$('#q').value.trim().toLowerCase(),st=$('#st').value,w=+$('#win').value,ml=+$('#minlots').value||0,so=$('#sort').value;
+  let l=data.filter(c=>{const d=daysTo(c.end);if(d===null)return w===9999;
+    if(w===0?d>=0:d>w)return false;if((c.lots||0)<ml)return false;if(st==='en'&&c.st!==0)return false;if(st==='sans'&&(c.st===0||c.st===3))return false;
+    return !q||(c.adr+' '+c.cp+' '+c.ville+' '+c.nom).toLowerCase().includes(q)});
+  l.sort(so==='lots'?(a,b)=>b.lots-a.lots:(a,b)=>(a.end||0)-(b.end||0));
+  $('#c-imm').innerHTML=`<span>${l.length.toLocaleString('fr-FR')}</span> copropriété${l.length>1?'s':''}${l.length>300?' (300 premières affichées, affine ta recherche)':''}`;
+  $('#l-imm').innerHTML=l.slice(0,300).map(row).join('')||'<p class="empty">Aucune copropriété ne correspond. Élargis la période ou retire un filtre.</p>';
+}
+function syndics(){
+  const m=new Map();
+  for(const c of data){if(!c.syn)continue;const k=c.syn;const o=m.get(k)||{nom:k,siret:c.siret,n:0,lots:0,villes:new Set(),fin:0};
+    o.n++;o.lots+=+c.lots||0;o.villes.add(c.ville);const d=daysTo(c.end);if(d!==null&&d<=180)o.fin++;m.set(k,o)}
+  return [...m.values()].sort((a,b)=>b.n-a.n);
+}
+function renderSyn(){
+  const q=$('#qs').value.trim().toLowerCase();
+  const l=syndics().filter(o=>!q||(o.nom+' '+[...o.villes].join(' ')).toLowerCase().includes(q));
+  $('#c-syn').innerHTML=`<span>${l.length}</span> syndic${l.length>1?'s':''}`;
+  $('#l-syn').innerHTML=l.slice(0,300).map(o=>{const v=[...o.villes];return `<article class="row" id="s-${esc(o.siret)}"><div class="days">${o.n}<small>copropriétés</small></div>
+  <div><div class="name">${esc(o.nom)}</div><div class="meta">SIRET ${esc(o.siret||'non renseigné')}</div>
+  <span class="tag">${o.lots} lots gérés</span><span class="tag">${o.fin} mandat${o.fin>1?'s':''} finissant sous 6 mois</span>
+  <div class="meta" style="margin-top:6px">${esc(v.slice(0,6).join(', '))}${v.length>6?'…':''}</div></div>
+  <div class="acts"><a class="btn red" href="${esc(gmaps(o.nom,v[0]||''))}" target="_blank" rel="noopener">Avis Google</a></div></article>`}).join('')||'<p class="empty">Aucun syndic trouvé.</p>';
+}
+function renderSuivi(){
+  const l=data.filter(c=>follow.has(c.id)).sort((a,b)=>(a.end||0)-(b.end||0));
+  $('#c-suivi').innerHTML=`<span>${l.length}</span> copropriété${l.length>1?'s':''} suivie${l.length>1?'s':''}`;
+  $('#l-suivi').innerHTML=l.map(row).join('')||'<p class="empty">Ta liste est vide. Appuie sur « Suivre » sur un immeuble pour le garder ici.</p>';
+}
+function renderAll(){renderImm();renderSyn();renderSuivi();
+  $('#src').textContent=isDemo?'Données fictives de démonstration (adresses et syndics inventés). Charge le vrai fichier RNIC dans « Importer le RNIC ».':`Données RNIC (Paris, fichier du ${maj||'jour importé'}) : ${data.length.toLocaleString('fr-FR')} copropriétés. Licence Ouverte 2.0, source : Registre national d'immatriculation des copropriétés, data.gouv.fr. Le registre peut être en retard sur la réalité : un mandat « expiré » a parfois été renouvelé sans mise à jour. Avis : lien de recherche Google Maps, aucun avis stocké.`}
+
+function show(v){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  ['imm','syn','suivi','imp'].forEach(x=>$('#v-'+x).hidden=x!==v);store.set('tab',v)}
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+['#q','#st','#win','#minlots','#sort'].forEach(s=>$(s).addEventListener('input',renderImm));
+$('#qs').addEventListener('input',renderSyn);
+document.addEventListener('click',e=>{
+  const f=e.target.closest('[data-f]');if(f){const id=f.dataset.f;follow.has(id)?follow.delete(id):follow.add(id);store.set('suivi',[...follow]);renderAll();return}
+  const s=e.target.closest('[data-syn]');if(s&&s.dataset.syn){$('#qs').value=s.dataset.syn;renderSyn();show('syn');window.scrollTo(0,0)}
+});
+
+/* Import RNIC : lecture en flux, filtre par département */
+function split(line,d){const o=[];let cur='',q=false;for(let i=0;i<line.length;i++){const ch=line[i];
+  if(q){if(ch=='"'){if(line[i+1]=='"'){cur+='"';i++}else q=false}else cur+=ch}
+  else if(ch=='"')q=true;else if(ch==d){o.push(cur);cur=''}else cur+=ch}o.push(cur);return o}
+const norm=h=>h.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'_');
+function findCol(h,tests){for(const t of tests){const i=h.findIndex(t);if(i>=0)return i}return -1}
+function mapCols(h){return{
+  id:findCol(h,[x=>x.includes('immatriculation')&&x.includes('num')]),
+  nom:findCol(h,[x=>x.includes('nom_d_usage'),x=>x.startsWith('nom')&&x.includes('copro')]),
+  adr:findCol(h,[x=>x.includes('adresse')&&x.includes('reference')&&!x.includes('code')&&!x.includes('commune'),x=>x.includes('adresse')&&!x.includes('code')]),
+  cp:findCol(h,[x=>x.includes('code_postal'),x=>x==='cp']),
+  ville:findCol(h,[x=>x.includes('commune')&&!x.includes('code'),x=>x.includes('ville')]),
+  end:findCol(h,[x=>x.includes('fin')&&x.includes('mandat')]),
+  lots:findCol(h,[x=>x.includes('nombre_total_de_lots'),x=>x.includes('lots')&&x.includes('total'),x=>x.includes('lots')]),
+  syn:findCol(h,[x=>x.includes('raison_sociale')&&x.includes('repres'),x=>x.includes('raison_sociale')]),
+  siret:findCol(h,[x=>x.includes('siret')])}}
+function pDate(s){s=(s||'').trim();let m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return new Date(+m[1],m[2]-1,+m[3]);
+  m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);if(m)return new Date(+m[3],m[2]-1,+m[1]);return null}
+$('#file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;const dep=$('#dep').value.trim();const msg=$('#imp-msg');
+  msg.textContent='Lecture en cours…';const out=[];let head=null,cols=null,delim=',',rest='',read=0,n=0;
+  try{
+    const rd=f.stream().getReader(),dec=new TextDecoder('utf-8');
+    for(;;){const{done,value}=await rd.read();if(done)break;read+=value.length;
+      const lines=(rest+dec.decode(value,{stream:true})).split(/\r?\n/);rest=lines.pop();
+      for(const ln of lines){if(!ln)continue;
+        if(!head){delim=(ln.split(';').length>ln.split(',').length)?';':',';head=split(ln,delim).map(norm);cols=mapCols(head);
+          $('#imp-map').hidden=false;$('#imp-map').textContent='Colonnes reconnues :\n'+Object.entries(cols).map(([k,i])=>k+' → '+(i>=0?head[i]:'introuvable')).join('\n');continue}
+        n++;const v=split(ln,delim),cp=(v[cols.cp]||'').trim();if(dep&&!cp.startsWith(dep))continue;
+        if(out.length>=30000)continue;
+        out.push({id:v[cols.id]||'L'+n,nom:v[cols.nom]||'',adr:v[cols.adr]||'',cp,ville:v[cols.ville]||'',end:pDate(v[cols.end]),lots:parseInt(v[cols.lots])||0,syn:(v[cols.syn]||'').trim(),siret:v[cols.siret]||'',st:0})}
+      $('#bar').style.width=(100*read/f.size).toFixed(1)+'%';msg.textContent=`${n.toLocaleString('fr-FR')} lignes lues, ${out.length.toLocaleString('fr-FR')} gardées`}
+    if(!out.length){msg.textContent='Aucune ligne gardée. Vérifie le département ou les colonnes reconnues ci-dessous.';return}
+    data=out;isDemo=false;renderAll();msg.textContent=`Terminé : ${out.length.toLocaleString('fr-FR')} copropriétés chargées${out.length>=30000?' (limite de 30 000 atteinte)':''}.`;
+  }catch(err){msg.textContent='Erreur de lecture : '+err.message}
+});
+$('#reset').addEventListener('click',()=>{$('#imp-msg').textContent='Données de Paris rechargées.';loadReal()});
+
+renderAll();show(store.get('tab','imm'));loadReal();
+}
+</script></body></html>
