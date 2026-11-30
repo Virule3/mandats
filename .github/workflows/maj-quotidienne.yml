@@ -24,6 +24,14 @@ jobs:
           mkdir -p _site
           cp index.html _site/ && cp -r lib _site/
           python scripts/build_all.py rnic.csv _site
+      - name: Publier sur Cloudflare Pages (si configuré)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          npx --yes wrangler@4 pages project create mandats --production-branch=main || true
+          npx --yes wrangler@4 pages deploy _site --project-name=mandats --branch=main --commit-dirty=true
       - uses: actions/upload-pages-artifact@v3
         with: { path: _site }
   publier:
